@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WildGuard AI: fire susceptibility map</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #eef1ea;
+    --panel: #f8f9f5;
+    --ink: #1c2a24;
+    --muted: #5b6a62;
+    --line: #cfd6cb;
+    --low: #5f9a74;
+    --moderate: #d8b43c;
+    --high: #e0782c;
+    --extreme: #b3261e;
+    --focus: #1d5fa8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #151b18; --panel: #1d2521; --ink: #e8ede9; --muted: #9fb0a6;
+      --line: #33403a; --focus: #7ab4f0;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--paper); color: var(--ink); font-size: 14px; line-height: 1.45;
+    display: grid; grid-template-columns: 340px 1fr; grid-template-rows: 100%;
+  }
+  aside { background: var(--panel); border-right: 1px solid var(--line);
+          display: flex; flex-direction: column; min-height: 0; }
+  header { padding: 16px 18px 12px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 18px; margin: 0 0 2px; font-weight: 700; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 12.5px; margin: 0; }
+  section { padding: 12px 18px; border-bottom: 1px solid var(--line); }
+  h2 { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .chip { display: flex; align-items: center; gap: 8px; padding: 7px 9px; cursor: pointer;
+          border: 1px solid var(--line); border-radius: 4px; background: transparent;
+          color: var(--ink); font: inherit; text-align: left; }
+  .chip .sw { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .chip .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .chip[aria-pressed="false"] { opacity: .45; }
+  .chip[aria-pressed="false"] .sw { background: transparent !important; border: 2px solid currentColor; }
+  button:focus-visible, .alert:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  #detail { min-height: 150px; }
+  #detail .empty { color: var(--muted); margin: 0; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; color: #fff; font-weight: 600; font-size: 12px; }
+  .reasons { list-style: none; margin: 8px 0; padding: 0; }
+  .reasons li { padding: 6px 0; border-top: 1px solid var(--line); }
+  .reasons li:first-child { border-top: 0; }
+  .eff-raises { color: var(--extreme); font-weight: 600; }
+  .eff-lowers { color: var(--low); font-weight: 600; }
+  .action { background: var(--paper); border-left: 3px solid var(--ink); padding: 8px 10px; margin-top: 8px; }
+  #alerts-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; border-bottom: 0; }
+  #alerts { overflow-y: auto; flex: 1; margin: 0 -18px; padding: 0 18px; }
+  .alert { display: flex; gap: 10px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line);
+           cursor: pointer; }
+  .alert:first-child { border-top: 0; }
+  .alert .p { font-variant-numeric: tabular-nums; font-weight: 600; width: 44px; }
+  .alert .t { color: var(--muted); font-size: 12.5px; flex: 1; }
+  .alert .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; align-self: center; }
+  .note { color: var(--muted); font-size: 12px; margin: 0; }
+  #map { height: 100%; width: 100%; background: var(--paper); }
+  #status { position: absolute; z-index: 1000; left: 360px; top: 12px; background: var(--panel);
+            border: 1px solid var(--line); padding: 8px 12px; border-radius: 4px; max-width: 460px; }
+  #status.hidden { display: none; }
+  #status.err { border-color: var(--extreme); }
+  .legend { background: var(--panel); padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; font-size: 12px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  @media (max-width: 760px) {
+    body { grid-template-columns: 1fr; grid-template-rows: 55% 45%; }
+    aside { order: 2; border-right: 0; border-top: 1px solid var(--line); overflow-y: auto; }
+    #status { left: 12px; }
+  }
+</style>
+</head>
+<body>
+<aside>
+  <header>
+    <h1>WildGuard AI</h1>
+    <p class="sub">Which forest areas are likely to burn before a fire starts</p>
+  </header>
+
+  <section>
+    <h2>Risk bands <span style="font-weight:400;color:var(--muted)">(tap to show or hide)</span></h2>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section id="detail" aria-live="polite">
+    <h2>Selected location</h2>
+    <p class="empty">Click a point on the map or an alert to see why it is rated this way and what to do.</p>
+  </section>
+
+  <section id="alerts-wrap">
+    <h2>Top alerts <span id="alert-total" style="font-weight:400;color:var(--muted)"></span></h2>
+    <div id="alerts"></div>
+    <p class="note" id="note" style="margin-top:8px"></p>
+  </section>
+</aside>
+
+<div style="position:relative; min-height:0">
+  <div id="status">Loading map...</div>
+  <div id="map"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// API base: same origin by default (when served by the backend).
+// To point elsewhere, open dashboard.html?api=http://localhost:8000
+const API = (new URLSearchParams(location.search).get('api') || '').replace(/\/$/, '');
+const BANDS = ['Low', 'Moderate', 'High', 'Extreme'];
+const COLORS = { Low: '#5f9a74', Moderate: '#d8b43c', High: '#e0782c', Extreme: '#b3261e' };
+
+const state = { visible: new Set(BANDS), points: [], markers: new Map(), selected: null, summary: null };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function get(path) {
+  const r = await fetch(API + path);
+  if (!r.ok) throw new Error(path + ' returned ' + r.status);
+  return r.json();
+}
+function setStatus(msg, isErr) {
+  const s = $('status');
+  s.textContent = msg || '';
+  s.className = msg ? (isErr ? 'err' : '') : 'hidden';
+}
+
+const map = L.map('map', { preferCanvas: true, zoomControl: true }).setView([30.5, 78.5], 8);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 17, attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+const canvas = L.canvas({ padding: 0.5 });
+const layer = L.layerGroup().addTo(map);
+
+const legend = L.control({ position: 'bottomright' });
+legend.onAdd = () => {
+  const d = L.DomUtil.create('div', 'legend');
+  d.innerHTML = BANDS.map((b) => `<div><i style="background:${COLORS[b]}"></i>${b}</div>`).join('');
+  return d;
+};
+legend.addTo(map);
+
+function styleFor(p, selected) {
+  return { renderer: canvas, radius: selected ? 9 : (p.band === 'Extreme' ? 5 : 4),
+           color: selected ? '#000' : COLORS[p.band], weight: selected ? 2 : 0.5,
+           fillColor: COLORS[p.band], fillOpacity: 0.8 };
+}
+
+function drawPoints() {
+  layer.clearLayers();
+  state.markers.clear();
+  // draw low first so high-risk points sit on top
+  for (const b of BANDS) {
+    if (!state.visible.has(b)) continue;
+    for (const p of state.points) {
+      if (p.band !== b) continue;
+      const m = L.circleMarker([p.lat, p.lon], styleFor(p, p.id === state.selected));
+      m.on('click', () => select(p.id));
+      m.bindTooltip(`${p.band} · ${(p.prob * 100).toFixed(0)}%`);
+      m.addTo(layer);
+      state.markers.set(p.id, m);
+    }
+  }
+}
+
+function drawChips() {
+  const counts = state.summary.band_counts;
+  $('chips').innerHTML = BANDS.map((b) => `
+    <button class="chip" data-band="${b}" aria-pressed="${state.visible.has(b)}">
+      <span class="sw" style="background:${COLORS[b]};color:${COLORS[b]}"></span>${b}
+      <span class="n">${counts[b].toLocaleString()}</span>
+    </button>`).join('');
+  document.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
+    const b = c.dataset.band;
+    state.visible.has(b) ? state.visible.delete(b) : state.visible.add(b);
+    drawChips(); drawPoints();
+  }));
+}
+
+async function select(id) {
+  state.selected = id;
+  for (const [pid, m] of state.markers) {
+    const p = state.points.find((x) => x.id === pid);
+    if (pid === id) { m.setStyle(styleFor(p, true)); m.bringToFront(); }
+  }
+  try {
+    const d = await get('/risk/' + id);
+    $('detail').innerHTML = `
+      <h2>Location ${d.id}</h2>
+      <div><span class="badge" style="background:${COLORS[d.band]}">${esc(d.band)}</span>
+        <span style="margin-left:8px">model score ${(d.prob * 100).toFixed(0)}%</span></div>
+      <p class="note" style="margin-top:4px">${d.lat.toFixed(4)}, ${d.lon.toFixed(4)}</p>
+      <ul class="reasons">${d.reasons.map((r) => `
+        <li><span class="eff-${esc(r.effect)}">${r.effect === 'raises' ? 'Raises risk' : 'Lowers risk'}</span>:
+          ${esc(r.label)} is ${esc(r.value)}</li>`).join('')}</ul>
+      <div class="action"><strong>Recommended action.</strong> ${esc(d.action)}</div>`;
+    map.panTo([d.lat, d.lon]);
+  } catch (e) {
+    $('detail').innerHTML = `<h2>Selected location</h2><p class="empty">Could not load this location. ${esc(e.message)}</p>`;
+  }
+  drawPointsHighlight();
+}
+function drawPointsHighlight() {
+  for (const [pid, m] of state.markers) {
+    const p = state.points.find((x) => x.id === pid);
+    m.setStyle(styleFor(p, pid === state.selected));
+  }
+}
+
+async function loadAlerts() {
+  const a = await get('/alerts?limit=30');
+  $('alert-total').textContent = `(top ${a.returned} of ${a.total.toLocaleString()} High or Extreme)`;
+  $('alerts').innerHTML = a.alerts.map((x) => `
+    <div class="alert" tabindex="0" role="button" data-id="${x.id}">
+      <span class="dot" style="background:${COLORS[x.band]}"></span>
+      <span class="p">${(x.prob * 100).toFixed(0)}%</span>
+      <span class="t">#${x.id}: ${x.top_reason ? esc(x.top_reason.label) + ' ' + esc(x.top_reason.effect) + ' risk' : x.band}</span>
+    </div>`).join('');
+  document.querySelectorAll('.alert').forEach((el) => {
+    const go = () => select(Number(el.dataset.id));
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+}
+
+async function init() {
+  try {
+    const [summary, rm] = await Promise.all([get('/summary'), get('/risk-map')]);
+    state.summary = summary;
+    state.points = rm.points;
+    const b = summary.bounds;
+    map.fitBounds([[b.south, b.west], [b.north, b.east]], { padding: [20, 20] });
+    $('note').textContent = summary.note;
+    drawChips(); drawPoints();
+    await loadAlerts();
+    setStatus('');
+  } catch (e) {
+    setStatus('Could not reach the backend. Start it with "uvicorn app:app --port 8000", then open http://localhost:8000. (' + e.message + ')', true);
+  }
+}
+init();
+</script>
+</body>
+</html>
