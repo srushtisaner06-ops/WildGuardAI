@@ -3,250 +3,301 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WildGuard AI: fire susceptibility map</title>
+<title>WildGuard AI: forest-fire susceptibility</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --paper: #eef1ea;
-    --panel: #f8f9f5;
-    --ink: #1c2a24;
-    --muted: #5b6a62;
-    --line: #cfd6cb;
-    --low: #5f9a74;
-    --moderate: #d8b43c;
-    --high: #e0782c;
-    --extreme: #b3261e;
-    --focus: #1d5fa8;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --paper: #151b18; --panel: #1d2521; --ink: #e8ede9; --muted: #9fb0a6;
-      --line: #33403a; --focus: #7ab4f0;
-    }
-  }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body {
-    font-family: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-    background: var(--paper); color: var(--ink); font-size: 14px; line-height: 1.45;
-    display: grid; grid-template-columns: 340px 1fr; grid-template-rows: 100%;
-  }
-  aside { background: var(--panel); border-right: 1px solid var(--line);
-          display: flex; flex-direction: column; min-height: 0; }
-  header { padding: 16px 18px 12px; border-bottom: 1px solid var(--line); }
-  h1 { font-size: 18px; margin: 0 0 2px; font-weight: 700; letter-spacing: -0.01em; }
-  .sub { color: var(--muted); font-size: 12.5px; margin: 0; }
-  section { padding: 12px 18px; border-bottom: 1px solid var(--line); }
-  h2 { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
-  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .chip { display: flex; align-items: center; gap: 8px; padding: 7px 9px; cursor: pointer;
-          border: 1px solid var(--line); border-radius: 4px; background: transparent;
-          color: var(--ink); font: inherit; text-align: left; }
-  .chip .sw { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-  .chip .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .chip[aria-pressed="false"] { opacity: .45; }
-  .chip[aria-pressed="false"] .sw { background: transparent !important; border: 2px solid currentColor; }
-  button:focus-visible, .alert:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-  #detail { min-height: 150px; }
-  #detail .empty { color: var(--muted); margin: 0; }
-  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; color: #fff; font-weight: 600; font-size: 12px; }
-  .reasons { list-style: none; margin: 8px 0; padding: 0; }
-  .reasons li { padding: 6px 0; border-top: 1px solid var(--line); }
-  .reasons li:first-child { border-top: 0; }
-  .eff-raises { color: var(--extreme); font-weight: 600; }
-  .eff-lowers { color: var(--low); font-weight: 600; }
-  .action { background: var(--paper); border-left: 3px solid var(--ink); padding: 8px 10px; margin-top: 8px; }
-  #alerts-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; border-bottom: 0; }
-  #alerts { overflow-y: auto; flex: 1; margin: 0 -18px; padding: 0 18px; }
-  .alert { display: flex; gap: 10px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line);
-           cursor: pointer; }
-  .alert:first-child { border-top: 0; }
-  .alert .p { font-variant-numeric: tabular-nums; font-weight: 600; width: 44px; }
-  .alert .t { color: var(--muted); font-size: 12.5px; flex: 1; }
-  .alert .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; align-self: center; }
-  .note { color: var(--muted); font-size: 12px; margin: 0; }
-  #map { height: 100%; width: 100%; background: var(--paper); }
-  #status { position: absolute; z-index: 1000; left: 360px; top: 12px; background: var(--panel);
-            border: 1px solid var(--line); padding: 8px 12px; border-radius: 4px; max-width: 460px; }
-  #status.hidden { display: none; }
-  #status.err { border-color: var(--extreme); }
-  .legend { background: var(--panel); padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; font-size: 12px; }
-  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
-  @media (max-width: 760px) {
-    body { grid-template-columns: 1fr; grid-template-rows: 55% 45%; }
-    aside { order: 2; border-right: 0; border-top: 1px solid var(--line); overflow-y: auto; }
-    #status { left: 12px; }
-  }
+:root{--bg:#121816;--panel:#1b2420;--p2:#222d28;--ink:#e8ede9;--muted:#9fb0a6;--line:#33403a;--accent:#7ab4f0;
+--low:#5f9a74;--moderate:#d8b43c;--high:#e0782c;--extreme:#b3261e;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:14px/1.5 "Public Sans",system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);display:grid;grid-template-rows:auto 1fr}
+h1,h2,h3{margin:0}h2{font-size:18px;margin-bottom:4px}h3{font-size:14px;margin:0 0 8px}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand b{font-size:18px}.brand span{display:block;color:var(--muted);font-size:12px}
+nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;max-width:100%}
+nav button,.btn,select{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+nav button[aria-current=page]{background:var(--accent);color:#0b1220;border-color:var(--accent);font-weight:600}
+select{background:var(--p2)}
+button:focus-visible,select:focus-visible,.alert:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{min-height:0;position:relative}
+.view{height:100%;overflow:auto}.view[hidden]{display:none!important}
+.mapview{display:grid;grid-template-columns:340px 1fr;overflow:hidden}
+aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+aside section{padding:12px 18px;border-bottom:1px solid var(--line)}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.chip{display:flex;align-items:center;gap:8px;padding:7px 9px;cursor:pointer;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink);font:inherit;text-align:left}
+.chip .sw{width:12px;height:12px;border-radius:50%;flex:none}.chip .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.chip[aria-pressed=false]{opacity:.45}.chip[aria-pressed=false] .sw{background:transparent!important;border:2px solid currentColor}
+.note{color:var(--muted);font-size:12px;margin:0}.empty{color:var(--muted);margin:0}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;color:#fff;font-weight:600;font-size:12px}
+.reasons{list-style:none;margin:8px 0;padding:0}.reasons li{padding:6px 0;border-top:1px solid var(--line)}.reasons li:first-child{border:0}
+.up{color:#f08a80;font-weight:600}.down{color:#7fc79a;font-weight:600}
+.action{background:var(--bg);border-left:3px solid var(--accent);padding:8px 10px;margin-top:8px}
+#alerts-wrap{flex:1;min-height:200px;display:flex;flex-direction:column;border:0}
+#alerts{overflow-y:auto;flex:1;margin:0 -18px;padding:0 18px}
+.alert{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);cursor:pointer}
+.alert .p{font-variant-numeric:tabular-nums;font-weight:600;width:34px}.alert .t{color:var(--muted);font-size:12.5px;flex:1}
+.alert .dot{width:9px;height:9px;border-radius:50%;flex:none;align-self:center}
+.mapwrap{position:relative;min-height:0}#map{height:100%;width:100%;background:var(--bg)}
+#status{position:absolute;z-index:1000;left:12px;top:12px;background:var(--panel);border:1px solid var(--line);padding:8px 12px;border-radius:4px;max-width:460px}
+#status.hidden{display:none}#status.err{border-color:var(--extreme)}
+.legend{background:var(--panel);color:var(--ink);padding:8px 10px;border:1px solid var(--line);border-radius:4px;font-size:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.pg{max-width:1180px;margin:0 auto;padding:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0 16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.kpi .k{color:var(--muted);font-size:12px}.kpi .v{font-size:22px;font-weight:700}.kpi .s{color:var(--muted);font-size:12px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}th:first-child,td:first-child{text-align:left}
+thead th{color:var(--muted);font-weight:500;font-size:12px}tr.sel{background:var(--p2)}td.l{text-align:left}
+.tag{display:inline-block;font-size:11px;padding:0 7px;border-radius:9px;border:1px solid var(--line);color:var(--muted);margin-left:6px;font-weight:600}
+.tag.ok{color:#7fc79a;border-color:#7fc79a}.tag.bad{color:#f0b35a;border-color:#f0b35a}
+.callout{border-left:3px solid var(--moderate);background:var(--p2);padding:8px 12px;margin:10px 0;font-size:13px}
+.msg{padding:24px;color:var(--muted)}.msg.err{color:#f08a80}
+.svg{width:100%;height:auto;max-width:560px;display:block}.svg text{fill:var(--muted);font-size:11px}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;margin-top:8px;color:var(--muted)}
+.lg i{display:inline-block;width:14px;height:4px;margin-right:6px;vertical-align:middle}
+.cms{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.cm td,.cm th{text-align:center;font-size:12.5px}
+.bar{display:grid;grid-template-columns:minmax(130px,1.3fr) 3fr 54px 54px;gap:10px;align-items:center;padding:5px 0}
+.bar .trk{background:var(--p2);height:14px;border-radius:3px}.bar .trk i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.bar em{color:var(--muted);font-style:normal;text-align:right}.bar b{text-align:right;font-weight:600}
+ul.l{margin:6px 0;padding-left:20px}ul.l li{margin:4px 0}
+.ctl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0}
+@media(max-width:760px){.mapview{grid-template-columns:1fr;grid-template-rows:55% 45%}aside{order:2;border-right:0;border-top:1px solid var(--line)}
+nav{margin-left:0;width:100%}.pg{padding:12px}.bar{grid-template-columns:1fr 1fr 46px 46px}}
 </style>
 </head>
 <body>
-<aside>
-  <header>
-    <h1>WildGuard AI</h1>
-    <p class="sub">Which forest areas are likely to burn before a fire starts</p>
-  </header>
-
-  <section>
-    <h2>Risk bands <span style="font-weight:400;color:var(--muted)">(tap to show or hide)</span></h2>
-    <div class="chips" id="chips"></div>
-  </section>
-
-  <section id="detail" aria-live="polite">
-    <h2>Selected location</h2>
-    <p class="empty">Click a point on the map or an alert to see why it is rated this way and what to do.</p>
-  </section>
-
-  <section id="alerts-wrap">
-    <h2>Top alerts <span id="alert-total" style="font-weight:400;color:var(--muted)"></span></h2>
-    <div id="alerts"></div>
-    <p class="note" id="note" style="margin-top:8px"></p>
-  </section>
-</aside>
-
-<div style="position:relative; min-height:0">
-  <div id="status">Loading map...</div>
-  <div id="map"></div>
-</div>
-
+<header class="top">
+  <div class="brand"><b>WildGuard AI</b><span>Forest-fire susceptibility map, 2021-2025 composite (not a forecast)</span></div>
+  <nav id="nav" aria-label="Dashboard sections">
+    <button data-v="map">Risk Map</button><button data-v="analytics">Analytics</button>
+    <button data-v="xai">Explainable AI</button><button data-v="alerts">Alerts</button><button data-v="about">About</button>
+  </nav>
+</header>
+<main>
+<section id="v-map" class="view mapview" aria-label="Risk map">
+  <aside>
+    <section><h3>Risk bands <span style="font-weight:400;color:var(--muted)">(tap to show or hide)</span></h3>
+      <div class="chips" id="chips"></div>
+      <p class="note" id="tot" style="margin-top:8px"></p>
+      <p class="note" style="margin-top:6px">Susceptibility scores come from a model fitted on all locations (in-sample). Out-of-fold validation is in Analytics.</p></section>
+    <section id="detail" aria-live="polite"><h3>Selected location</h3>
+      <p class="empty">Click a point on the map or an alert to see the model's main factors and a suggested action.</p></section>
+    <section id="alerts-wrap"><h3>Top alerts <span id="alert-total" style="font-weight:400;color:var(--muted)"></span></h3>
+      <div id="alerts"></div><p class="note" id="note" style="margin-top:8px"></p></section>
+  </aside>
+  <div class="mapwrap"><div id="status" role="status">Loading map...</div><div id="map"></div></div>
+</section>
+<section id="v-analytics" class="view" hidden aria-label="Analytics"></section>
+<section id="v-xai" class="view" hidden aria-label="Explainable AI"></section>
+<section id="v-alerts" class="view" hidden aria-label="Alerts"></section>
+<section id="v-about" class="view" hidden aria-label="About"></section>
+</main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-// API base: same origin by default (when served by the backend).
-// To point elsewhere, open dashboard.html?api=http://localhost:8000
-const API = (new URLSearchParams(location.search).get('api') || '').replace(/\/$/, '');
-const BANDS = ['Low', 'Moderate', 'High', 'Extreme'];
-const COLORS = { Low: '#5f9a74', Moderate: '#d8b43c', High: '#e0782c', Extreme: '#b3261e' };
+// Same origin by default. To point elsewhere: dashboard.html?api=http://localhost:8000
+const API=(new URLSearchParams(location.search).get('api')||'').replace(/\/$/,'');
+const BANDS=['Low','Moderate','High','Extreme'];
+const COLORS={Low:'#5f9a74',Moderate:'#d8b43c',High:'#e0782c',Extreme:'#b3261e'};
+const state={visible:new Set(BANDS),points:[],markers:new Map(),selected:null,summary:null};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(x,d=3)=>x==null?'-':Number(x).toFixed(d);
+const P=(x,d=1)=>x==null?'-':(Number(x)*100).toFixed(d)+'%';
+const sc=p=>Math.round(p*100);                       // susceptibility score on a 0-100 scale
+const sg=x=>(x>=0?'+':'')+Number(x).toFixed(3);
+async function get(path){const r=await fetch(API+path);if(!r.ok)throw new Error(path+' returned '+r.status);return r.json()}
+const cache={};const cget=p=>cache[p]||(cache[p]=get(p).catch(e=>{delete cache[p];throw e}));
+function setStatus(msg,err){const s=$('status');s.textContent=msg||'';s.className=msg?(err?'err':''):'hidden'}
 
-const state = { visible: new Set(BANDS), points: [], markers: new Map(), selected: null, summary: null };
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-async function get(path) {
-  const r = await fetch(API + path);
-  if (!r.ok) throw new Error(path + ' returned ' + r.status);
-  return r.json();
-}
-function setStatus(msg, isErr) {
-  const s = $('status');
-  s.textContent = msg || '';
-  s.className = msg ? (isErr ? 'err' : '') : 'hidden';
-}
-
-const map = L.map('map', { preferCanvas: true, zoomControl: true }).setView([30.5, 78.5], 8);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 17, attribution: '&copy; OpenStreetMap contributors'
-}).addTo(map);
-const canvas = L.canvas({ padding: 0.5 });
-const layer = L.layerGroup().addTo(map);
-
-const legend = L.control({ position: 'bottomright' });
-legend.onAdd = () => {
-  const d = L.DomUtil.create('div', 'legend');
-  d.innerHTML = BANDS.map((b) => `<div><i style="background:${COLORS[b]}"></i>${b}</div>`).join('');
-  return d;
-};
+/* ---------------- Risk map (existing behaviour preserved) ---------------- */
+const map=L.map('map',{preferCanvas:true}).setView([30.5,78.5],8);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+const canvas=L.canvas({padding:.5}),layer=L.layerGroup().addTo(map);
+const legend=L.control({position:'bottomright'});
+legend.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.innerHTML=BANDS.map(b=>`<div><i style="background:${COLORS[b]}"></i>${b}</div>`).join('');return d};
 legend.addTo(map);
-
-function styleFor(p, selected) {
-  return { renderer: canvas, radius: selected ? 9 : (p.band === 'Extreme' ? 5 : 4),
-           color: selected ? '#000' : COLORS[p.band], weight: selected ? 2 : 0.5,
-           fillColor: COLORS[p.band], fillOpacity: 0.8 };
+const styleFor=(p,sel)=>({renderer:canvas,radius:sel?9:(p.band==='Extreme'?5:4),color:sel?'#fff':COLORS[p.band],weight:sel?2:.5,fillColor:COLORS[p.band],fillOpacity:.8});
+function drawPoints(){
+  layer.clearLayers();state.markers.clear();
+  for(const b of BANDS){if(!state.visible.has(b))continue;
+    for(const p of state.points){if(p.band!==b)continue;
+      const m=L.circleMarker([p.lat,p.lon],styleFor(p,p.id===state.selected));
+      m.on('click',()=>select(p.id));m.bindTooltip(`${p.band} · score ${sc(p.prob)}/100`);m.addTo(layer);state.markers.set(p.id,m)}}
 }
-
-function drawPoints() {
-  layer.clearLayers();
-  state.markers.clear();
-  // draw low first so high-risk points sit on top
-  for (const b of BANDS) {
-    if (!state.visible.has(b)) continue;
-    for (const p of state.points) {
-      if (p.band !== b) continue;
-      const m = L.circleMarker([p.lat, p.lon], styleFor(p, p.id === state.selected));
-      m.on('click', () => select(p.id));
-      m.bindTooltip(`${p.band} · ${(p.prob * 100).toFixed(0)}%`);
-      m.addTo(layer);
-      state.markers.set(p.id, m);
-    }
-  }
+function drawChips(){
+  const c=state.summary.band_counts;
+  $('chips').innerHTML=BANDS.map(b=>`<button class="chip" data-band="${b}" aria-pressed="${state.visible.has(b)}"><span class="sw" style="background:${COLORS[b]};color:${COLORS[b]}"></span>${b}<span class="n">${c[b].toLocaleString()}</span></button>`).join('');
+  document.querySelectorAll('.chip').forEach(el=>el.addEventListener('click',()=>{const b=el.dataset.band;state.visible.has(b)?state.visible.delete(b):state.visible.add(b);drawChips();drawPoints()}));
 }
-
-function drawChips() {
-  const counts = state.summary.band_counts;
-  $('chips').innerHTML = BANDS.map((b) => `
-    <button class="chip" data-band="${b}" aria-pressed="${state.visible.has(b)}">
-      <span class="sw" style="background:${COLORS[b]};color:${COLORS[b]}"></span>${b}
-      <span class="n">${counts[b].toLocaleString()}</span>
-    </button>`).join('');
-  document.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
-    const b = c.dataset.band;
-    state.visible.has(b) ? state.visible.delete(b) : state.visible.add(b);
-    drawChips(); drawPoints();
-  }));
-}
-
-async function select(id) {
-  state.selected = id;
-  for (const [pid, m] of state.markers) {
-    const p = state.points.find((x) => x.id === pid);
-    if (pid === id) { m.setStyle(styleFor(p, true)); m.bringToFront(); }
-  }
-  try {
-    const d = await get('/risk/' + id);
-    $('detail').innerHTML = `
-      <h2>Location ${d.id}</h2>
-      <div><span class="badge" style="background:${COLORS[d.band]}">${esc(d.band)}</span>
-        <span style="margin-left:8px">model score ${(d.prob * 100).toFixed(0)}%</span></div>
+function highlight(){for(const[pid,m]of state.markers){const p=state.points.find(x=>x.id===pid);m.setStyle(styleFor(p,pid===state.selected))}}
+async function select(id){
+  state.selected=id;
+  try{
+    const d=await get('/risk/'+id);
+    $('detail').innerHTML=`<h3>Location ${d.id}</h3>
+      <div><span class="badge" style="background:${COLORS[d.band]}">${esc(d.band)}</span> <span style="margin-left:6px">susceptibility score ${sc(d.prob)} / 100</span></div>
       <p class="note" style="margin-top:4px">${d.lat.toFixed(4)}, ${d.lon.toFixed(4)}</p>
-      <ul class="reasons">${d.reasons.map((r) => `
-        <li><span class="eff-${esc(r.effect)}">${r.effect === 'raises' ? 'Raises risk' : 'Lowers risk'}</span>:
-          ${esc(r.label)} is ${esc(r.value)}</li>`).join('')}</ul>
-      <div class="action"><strong>Recommended action.</strong> ${esc(d.action)}</div>`;
-    map.panTo([d.lat, d.lon]);
-  } catch (e) {
-    $('detail').innerHTML = `<h2>Selected location</h2><p class="empty">Could not load this location. ${esc(e.message)}</p>`;
-  }
-  drawPointsHighlight();
+      <ul class="reasons">${d.reasons.map(r=>`<li><span class="${r.effect==='raises'?'up':'down'}">${r.effect==='raises'?'Pushes score up':'Pushes score down'}</span>: ${esc(r.label)} is ${esc(r.value)}</li>`).join('')}</ul>
+      <p class="note">Model attributions (SHAP), not causes. The score ranks locations; it is not a fire probability.</p>
+      <div class="action"><strong>Suggested action.</strong> ${esc(d.action)}</div>`;
+    map.panTo([d.lat,d.lon]);
+  }catch(e){$('detail').innerHTML=`<h3>Selected location</h3><p class="empty">Could not load this location. ${esc(e.message)}</p>`}
+  highlight();
 }
-function drawPointsHighlight() {
-  for (const [pid, m] of state.markers) {
-    const p = state.points.find((x) => x.id === pid);
-    m.setStyle(styleFor(p, pid === state.selected));
-  }
+async function loadAlerts(){
+  const a=await get('/alerts?limit=30');
+  $('alert-total').textContent=`(top ${a.returned} of ${a.total.toLocaleString()} High or Extreme)`;
+  $('alerts').innerHTML=a.alerts.map(x=>`<div class="alert" tabindex="0" role="button" data-id="${x.id}"><span class="dot" style="background:${COLORS[x.band]}"></span><span class="p">${sc(x.prob)}</span><span class="t">#${x.id}: ${x.top_reason?esc(x.top_reason.label)+' pushes score '+(x.top_reason.effect==='raises'?'up':'down'):x.band}</span></div>`).join('');
+  document.querySelectorAll('.alert').forEach(el=>{const go=()=>select(Number(el.dataset.id));
+    el.addEventListener('click',go);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
 }
-
-async function loadAlerts() {
-  const a = await get('/alerts?limit=30');
-  $('alert-total').textContent = `(top ${a.returned} of ${a.total.toLocaleString()} High or Extreme)`;
-  $('alerts').innerHTML = a.alerts.map((x) => `
-    <div class="alert" tabindex="0" role="button" data-id="${x.id}">
-      <span class="dot" style="background:${COLORS[x.band]}"></span>
-      <span class="p">${(x.prob * 100).toFixed(0)}%</span>
-      <span class="t">#${x.id}: ${x.top_reason ? esc(x.top_reason.label) + ' ' + esc(x.top_reason.effect) + ' risk' : x.band}</span>
-    </div>`).join('');
-  document.querySelectorAll('.alert').forEach((el) => {
-    const go = () => select(Number(el.dataset.id));
-    el.addEventListener('click', go);
-    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-  });
+async function initMap(){
+  try{
+    const[summary,rm]=await Promise.all([get('/summary'),get('/risk-map')]);
+    state.summary=summary;state.points=rm.points;cache['/summary']=Promise.resolve(summary);
+    const b=summary.bounds;map.fitBounds([[b.south,b.west],[b.north,b.east]],{padding:[20,20]});
+    $('note').textContent=summary.note;
+    const he=summary.band_counts.High+summary.band_counts.Extreme;
+    $('tot').textContent=`${summary.total_points.toLocaleString()} locations; ${he.toLocaleString()} High or Extreme.`;
+    drawChips();drawPoints();await loadAlerts();setStatus('');
+  }catch(e){setStatus('Could not reach the backend. Start it with "python -m uvicorn app:app --port 8000", then open http://localhost:8000. ('+e.message+')',true)}
 }
 
-async function init() {
-  try {
-    const [summary, rm] = await Promise.all([get('/summary'), get('/risk-map')]);
-    state.summary = summary;
-    state.points = rm.points;
-    const b = summary.bounds;
-    map.fitBounds([[b.south, b.west], [b.north, b.east]], { padding: [20, 20] });
-    $('note').textContent = summary.note;
-    drawChips(); drawPoints();
-    await loadAlerts();
-    setStatus('');
-  } catch (e) {
-    setStatus('Could not reach the backend. Start it with "uvicorn app:app --port 8000", then open http://localhost:8000. (' + e.message + ')', true);
-  }
+/* ---------------- Chart helpers (inline SVG, no libraries) ---------------- */
+const MC=['#d8b43c','#7ab4f0','#5f9a74'];
+function rocSvg(models,base,sel){
+  const X=v=>48+v*310,Y=v=>300-v*280,d=c=>c.fpr.map((x,i)=>(i?'L':'M')+X(x).toFixed(1)+' '+Y(c.tpr[i]).toFixed(1)).join('');
+  let s=`<svg class="svg" viewBox="0 0 380 350" role="img" aria-label="ROC curves from out-of-fold predictions for each model and the old formula">`;
+  for(const t of[0,.25,.5,.75,1])s+=`<line x1="48" x2="358" y1="${Y(t)}" y2="${Y(t)}" stroke="#33403a"/><text x="42" y="${Y(t)+4}" text-anchor="end">${t}</text><text x="${X(t)}" y="316" text-anchor="middle">${t}</text>`;
+  s+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" stroke="#9fb0a6" stroke-dasharray="4 4"/>`;
+  models.forEach((m,i)=>s+=`<path d="${d(m.roc_curve)}" fill="none" stroke="${MC[i%3]}" stroke-width="${m.name===sel?3:1.8}"/>`);
+  s+=`<path d="${d(base.roc_curve)}" fill="none" stroke="#e0782c" stroke-width="1.8" stroke-dasharray="6 3"/>
+  <text x="203" y="338" text-anchor="middle">False positive rate</text><text transform="translate(12 160) rotate(-90)" text-anchor="middle">True positive rate</text></svg>`;
+  const lg=models.map((m,i)=>`<span><i style="background:${MC[i%3]}"></i>${esc(m.name)} (AUC ${f(m.auc)})</span>`).join('')+`<span><i style="background:#e0782c"></i>Old formula (AUC ${f(base.auc)})</span><span><i style="background:#9fb0a6"></i>Chance (0.5)</span>`;
+  return s+`<div class="lg">${lg}</div>`;
 }
-init();
+function bandSvg(series,base){
+  const W=520,H=300,x0=48,y0=255,h=215,gw=(W-x0-8)/4;
+  const mx=Math.max(.1,Math.ceil(Math.max(...series.flatMap(s=>s.v),base)*10)/10),Y=v=>y0-v/mx*h;
+  let s=`<svg class="svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of locations with high historical fire detection density, by risk band">`;
+  for(let i=0;i<=4;i++){const v=mx*i/4;s+=`<line x1="${x0}" x2="${W-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="#33403a"/><text x="${x0-6}" y="${Y(v)+4}" text-anchor="end">${P(v,0)}</text>`}
+  const bw=Math.min(30,(gw-16)/series.length);
+  BANDS.forEach((b,gi)=>{const gx=x0+gi*gw+(gw-series.length*bw)/2;
+    series.forEach((se,si)=>{const v=se.v[gi];if(v==null)return;const x=gx+si*bw;
+      s+=`<rect x="${x}" y="${Y(v)}" width="${bw-3}" height="${y0-Y(v)}" fill="${se.c}" fill-opacity="${se.dim?.3:1}" ${se.dim?`stroke="${se.c}" stroke-dasharray="3 2"`:''}/><text x="${x+(bw-3)/2}" y="${Y(v)-4}" text-anchor="middle" style="font-size:10px">${P(v,0)}</text>`});
+    s+=`<text x="${x0+gi*gw+gw/2}" y="${y0+16}" text-anchor="middle" style="fill:${COLORS[b]};font-weight:600">${b}</text>`});
+  s+=`<line x1="${x0}" x2="${W-8}" y1="${Y(base)}" y2="${Y(base)}" stroke="#e8ede9" stroke-dasharray="5 4"/><text x="${W-10}" y="${Y(base)-4}" text-anchor="end" style="fill:#e8ede9">overall rate ${P(base)}</text>
+  <text x="${W/2}" y="${H-8}" text-anchor="middle">Risk band (percentile of score)</text><text transform="translate(11 140) rotate(-90)" text-anchor="middle">High-fire share of locations</text></svg>`;
+  return s+`<div class="lg">${series.map(se=>`<span><i style="background:${se.c};opacity:${se.dim?.5:1}"></i>${esc(se.n)}</span>`).join('')}</div>`;
+}
+const bandVals=a=>BANDS.map(b=>a.find(x=>x.band===b)?.high_fire_rate);
+const kpi=(k,v,s)=>`<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s||''}</div></div>`;
+const cmTable=m=>{const c=m.confusion,mx=Math.max(c.tn,c.fp,c.fn,c.tp),bg=v=>`background:rgba(122,180,240,${(.08+.5*v/mx).toFixed(2)})`;
+  return `<div><h3>${esc(m.name)}</h3><table class="cm"><thead><tr><th></th><th>Predicted not high</th><th>Predicted high</th></tr></thead><tbody>
+  <tr><th>Actually not high</th><td style="${bg(c.tn)}">${c.tn.toLocaleString()}</td><td style="${bg(c.fp)}">${c.fp.toLocaleString()}</td></tr>
+  <tr><th>Actually high</th><td style="${bg(c.fn)}">${c.fn.toLocaleString()}</td><td style="${bg(c.tp)}">${c.tp.toLocaleString()}</td></tr></tbody></table></div>`};
+const list=a=>`<ul class="l">${(a||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+
+/* ---------------- Section renderers ---------------- */
+const SEC={},B={};
+SEC.analytics=async()=>{
+  const[m,v]=await Promise.all([cget('/metrics?include_curves=true'),cget('/validation')]);
+  const sel=m.selected_model,mt=m.meta,bv=m.band_validation,sp=v.spatial_cv,bt=v.baseline_diagnosis;
+  const cmp=v.model_comparison_bootstrap.comparisons.find(c=>c.first==='rf'&&c.second==='xgb'&&c.metric==='roc_auc');
+  const names={};m.models.forEach(x=>names[x.key]=x.name);
+  const rows=m.models.map(x=>`<tr class="${x.name===sel?'sel':''}"><td>${esc(x.name)}${x.name===sel?'<span class="tag ok">deployed</span>':''}</td><td>${f(x.auc)}</td><td>${f(x.pr_auc)}</td><td>${f(x.precision)}</td><td>${f(x.recall)}</td><td>${f(x.f1)}</td><td>${f(x.auc_fold_mean)} ± ${f(x.auc_fold_std)}</td></tr>`).join('');
+  const bsl=m.baseline_formula;
+  const folds=sp.folds.map(r=>`<tr><td>${r.fold+1}</td><td>${r.locations.toLocaleString()}</td><td>${P(r.positive_rate)}</td><td>${r.weather_cells}</td>${m.models.map(x=>`<td>${f(v.per_fold_auc.per_model[x.key]?.[r.fold],2)}</td>`).join('')}</tr>`).join('');
+  const buf=sp.buffered_auc.map(r=>`<tr><td>${r.min_dist_km}</td><td>${r.n_points.toLocaleString()}</td><td>${P(r.positive_rate)}</td><td>${f(r.auc_rf)}</td><td>${f(r.auc_xgb)}</td><td class="l">${r.interpretable?'':'too few points'}</td></tr>`).join('');
+  const comp=bt.components.map(c=>`<tr><td>${esc(c.component)}</td><td>${f(c.auc_all)}</td><td>${f(c.auc_tree_cover_only)}</td></tr>`).join('');
+  return `<h2>Analytics</h2><p class="note">All values are read live from the backend (evaluation_results.json). ${esc(mt.evaluation)}.</p>
+  <div class="kpis">${kpi('Locations',mt.n_locations.toLocaleString(),'modelled points')}${kpi('High-fire label',mt.n_positive.toLocaleString(),P(mt.positive_rate)+' of locations')}
+  ${kpi('Deployed model',esc(sel),'selected by pre-set rule')}${kpi('Label threshold','≥ '+mt.label_threshold_fire_count,'fire detections per location')}</div>
+  <div class="callout"><b>What is being predicted.</b> ${esc(mt.label_definition)}. This is a historical-detection label, not the probability of a future fire.</div>
+  <div class="card"><h3>Model comparison <span class="tag ok">Out-of-fold</span></h3><div class="scroll"><table><thead><tr><th>Model</th><th>ROC-AUC</th><th>PR-AUC</th><th>Precision@0.5</th><th>Recall@0.5</th><th>F1@0.5</th><th>Per-fold AUC (mean ± SD)</th></tr></thead><tbody>${rows}
+  <tr><td>Old formula (reconstructed)</td><td>${f(bsl.auc)}</td><td>${f(bsl.pr_auc)}</td><td>-</td><td>-</td><td>-</td><td>-</td></tr></tbody></table></div>
+  <p class="note" style="margin-top:8px">Precision, recall and F1 use a fixed 0.5 cut-off on class-weighted scores, so they depend on weighting; ROC-AUC and PR-AUC do not.</p>
+  ${cmp?`<div class="callout">${esc(names[cmp.first])} minus ${esc(names[cmp.second])}, ROC-AUC: ${sg(cmp.mean_diff)} (95% CI ${sg(cmp.ci95_low)} to ${sg(cmp.ci95_high)}, cluster bootstrap over ${v.model_comparison_bootstrap.n_clusters} weather cells). ${cmp.ci_includes_zero?'The interval includes 0, so this data cannot separate the two models. That is not evidence that they are equivalent.':'The interval excludes 0.'} Decision rule: ${esc(v.final_model.decision_rule)}</div>`:''}</div>
+  <div class="grid2"><div class="card"><h3>ROC curves <span class="tag ok">Out-of-fold</span></h3>${rocSvg(m.models,bsl,sel)}
+  <p class="note">The old formula lies below the chance diagonal: it ranked high-fire locations lower than low-fire ones.</p></div>
+  <div class="card"><h3>High-fire rate by risk band</h3>${bandSvg([
+    {n:'XGBoost, out-of-fold (validation)',c:'#7ab4f0',v:bandVals(bv.oof_xgb.bands)},
+    {n:'Old formula (fixed rule)',c:'#e0782c',v:bandVals(bv.formula.bands)},
+    {n:'Map bands, in-sample (NOT validation)',c:'#9fb0a6',dim:1,v:bandVals(bv.map_insample.bands)}],mt.positive_rate)}
+  <div class="callout">${esc(bv.map_insample.note)} The model that colours the map was fitted on these same locations, so the dashed bars overstate performance on unseen areas.</div></div></div>
+  <div class="card"><h3>Confusion matrices at 0.5 cut-off <span class="tag ok">Out-of-fold</span></h3><div class="cms">${m.models.map(cmTable).join('')}</div></div>
+  <div class="card"><h3>Spatial validation</h3><p class="note">${esc(sp.cv)}: ${sp.n_weather_cells} weather cells, ${sp.cells_spanning_multiple_folds} split across folds. Cell identity alone explains ${P(sp.eta_squared_cell_identity)} of label variance.</p>
+  <div class="scroll"><table><thead><tr><th>Fold</th><th>Locations</th><th>High-fire share</th><th>Cells</th>${m.models.map(x=>`<th>AUC ${esc(x.name)}</th>`).join('')}</tr></thead><tbody>${folds}</tbody></table></div>
+  <h3 style="margin-top:14px">AUC when test points must be far from all training points</h3><div class="scroll"><table><thead><tr><th>Min distance (km)</th><th>Test points</th><th>High-fire share</th><th>AUC RF</th><th>AUC XGB</th><th></th></tr></thead><tbody>${buf}</tbody></table></div>
+  <p class="note" style="margin-top:6px">${esc(sp.buffered_auc_note)} Weather features take only ${Object.values(sp.weather_distinct_values)[0]} distinct values, so fold results vary widely.</p></div>
+  <div class="card"><h3>Why the old formula fails</h3><p class="note">${esc(bt.reconstruction_note)} AUC with weather part ${f(bt.formula_auc)}, without it ${f(bt.formula_auc_without_weather_part)}. Each component below is scored using the direction the formula assumed (below 0.5 means the assumption is backwards here).</p>
+  <div class="scroll"><table><thead><tr><th>Component</th><th>AUC (all)</th><th>AUC (tree cover only)</th></tr></thead><tbody>${comp}</tbody></table></div><p class="note" style="margin-top:6px">${esc(bt.interpretation)}</p></div>`;
+};
+SEC.xai=async()=>{
+  const s=await cget('/shap-global'),mx=Math.max(...s.features.map(x=>x.mean_abs_shap));
+  return `<h2>Explainable AI</h2><p class="note">Global feature importance of the deployed ${esc(s.model||'model')}: ${esc(s.units)}.</p>
+  <div class="card"><h3>Mean |SHAP| by feature</h3>${s.features.map(r=>`<div class="bar"><span>${r.rank}. ${esc(r.label)}</span><div class="trk" role="img" aria-label="${esc(r.label)} ${f(r.mean_abs_shap)}"><i style="width:${(r.mean_abs_shap/mx*100).toFixed(1)}%"></i></div><b>${f(r.mean_abs_shap)}</b><em>${P(r.share_of_total,0)}</em></div>`).join('')}
+  <p class="note" style="margin-top:8px">Columns: feature, relative size, mean |SHAP|, share of the total.</p></div>
+  <div class="grid2"><div class="card"><h3>How to read this</h3><ul class="l"><li>SHAP shows how much each feature moved the model's susceptibility score, on average.</li>
+  <li>On the Risk Map, each location lists its top three factors and whether they pushed the score up or down.</li><li>This explains the model, not the forest.</li></ul></div>
+  <div class="card"><h3>Limitations of the explanations</h3>${list(s.caveats)}</div></div>`;
+};
+SEC.alerts=async()=>{
+  const s=await cget('/summary');
+  return `<h2>Alerts</h2><p class="note">Highest-scoring High and Extreme locations. These are susceptibility rankings, not warnings of an imminent fire.</p>
+  <div class="grid2" style="margin-top:12px">${['Extreme','High'].map(b=>`<div class="card" style="border-left:4px solid ${COLORS[b]}"><h3>${b}: ${s.band_counts[b].toLocaleString()} locations</h3><p style="margin:0">${esc(s.actions[b])}</p></div>`).join('')}</div>
+  <div class="card"><div class="ctl"><label>Band <select id="a-band"><option value="">High and Extreme</option><option>Extreme</option><option>High</option></select></label>
+  <label>Show <select id="a-lim"><option>25</option><option selected>50</option><option>100</option><option>250</option></select></label><span class="note" id="a-info"></span></div>
+  <div class="scroll"><table><thead><tr><th>#</th><th>Location</th><th>Band</th><th>Score</th><th>Main factor</th><th>Coordinates</th><th>Suggested action</th><th></th></tr></thead><tbody id="a-rows"><tr><td class="l" colspan="8">Loading...</td></tr></tbody></table></div></div>`;
+};
+B.alerts=()=>{
+  const draw=async()=>{
+    try{const q=`/alerts?limit=${$('a-lim').value}${$('a-band').value?'&band='+$('a-band').value:''}`,a=await get(q);
+      $('a-info').textContent=`Showing ${a.returned} of ${a.total.toLocaleString()}`;
+      $('a-rows').innerHTML=a.alerts.map((x,i)=>`<tr><td>${i+1}</td><td>#${x.id}</td><td><span class="badge" style="background:${COLORS[x.band]}">${x.band}</span></td><td>${sc(x.prob)}</td>
+      <td class="l">${x.top_reason?esc(x.top_reason.label)+' ('+(x.top_reason.effect==='raises'?'up':'down')+')':'-'}</td><td>${x.lat.toFixed(3)}, ${x.lon.toFixed(3)}</td><td class="l">${esc(x.action)}</td><td><button class="btn" data-go="${x.id}">Show on map</button></td></tr>`).join('')}
+    catch(e){$('a-rows').innerHTML=`<tr><td class="l" colspan="8" style="color:#f08a80">Could not load alerts: ${esc(e.message)}</td></tr>`}};
+  $('a-band').onchange=draw;$('a-lim').onchange=draw;draw();
+};
+SEC.about=async()=>{
+  const[m,v,s]=await Promise.all([cget('/metrics?include_curves=true'),cget('/validation'),cget('/summary')]),i=v.interpretation,t=v.temporal,fm=v.final_model;
+  return `<h2>About WildGuard AI</h2>
+  <div class="card"><h3>What it is</h3><p>A machine-learning decision-support tool that ranks forest locations by <b>relative fire susceptibility</b>, using a 2021-2025 composite of satellite indices, weather, terrain and land cover. It is a spatial susceptibility map, <b>not</b> a daily or future fire forecast.</p>
+  <p class="callout"><b>Susceptibility score.</b> The score (shown 0-100) ranks locations. It is ${i.score_is_calibrated_probability?'':'not '}a calibrated probability and ${i.score_is_daily_fire_probability?'':'not '}a daily fire probability. Map scores come from ${esc(i.map_scores_origin)}; validation uses ${esc(i.validation_origin)}.</p></div>
+  <div class="grid2"><div class="card"><h3>Data and label</h3><ul class="l"><li>Satellite indices: NDVI, NDMI, land surface temperature (2021-2025 composite)</li><li>Weather indicators: temperature, air dryness, rainfall (regional grid cells)</li><li>Terrain and land cover: elevation, slope, aspect, land cover class</li><li>Label: ${esc(i.label_definition)} (threshold ${i.label_threshold_fire_count} detections)</li>
+  <li>Fire detections span ${esc(t.date_min)} to ${esc(t.date_max)} (${t.n_clean_detections.toLocaleString()} cleaned detections, ${P(t.share_mar_to_may,0)} in March-May)</li></ul></div>
+  <div class="card"><h3>Method</h3><ul class="l"><li>Models: Logistic Regression, Random Forest, XGBoost</li><li>Validation: ${esc(m.meta.cv)}; metrics on out-of-fold predictions only</li><li>Risk bands: percentile cut-offs of the score (score cut-offs ${s.band_cutoffs_prob.map(x=>x.toFixed(3)).join(', ')})</li><li>Explanations: SHAP attributions from the deployed model</li><li>Backend: FastAPI; frontend: Leaflet</li></ul></div></div>
+  <div class="card"><h3>Model selection</h3><p><b>${esc(fm.name)}</b> is deployed. ${esc(fm.note)}</p><p class="note">Rule: ${esc(fm.decision_rule)}</p></div>
+  <div class="grid2"><div class="card"><h3>Scientifically supported</h3>${list(v.claims.supported)}</div><div class="card"><h3>Not supported</h3>${list(v.claims.not_supported)}</div></div>
+  <div class="card"><h3>Limitations</h3>${list(v.limitations)}<p class="note">Temporal overlap: ${esc(t.limitation)}</p></div>`;
+};
+
+/* ---------------- Navigation ---------------- */
+const VIEWS=['map','analytics','xai','alerts','about'],loaded={};
+async function run(v){
+  const el=$('v-'+v);el.innerHTML='<div class="pg"><p class="msg" role="status">Loading...</p></div>';
+  try{el.innerHTML='<div class="pg">'+await SEC[v]()+'</div>';B[v]&&B[v]()}
+  catch(e){el.innerHTML=`<div class="pg"><div class="msg err" role="alert">Could not load this section (${esc(e.message)}). Check that the backend is running. <button class="btn" data-retry="${v}">Retry</button></div></div>`}
+}
+function show(v){
+  if(!VIEWS.includes(v))v='map';
+  VIEWS.forEach(n=>$('v-'+n).hidden=n!==v);
+  document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(v==='map')setTimeout(()=>map.invalidateSize(),50);
+  else if(!loaded[v]){loaded[v]=1;run(v)}
+}
+document.addEventListener('click',e=>{
+  const r=e.target.closest('[data-retry]');if(r)run(r.dataset.retry);
+  const g=e.target.closest('[data-go]');if(g){location.hash='#map';show('map');select(Number(g.dataset.go))}
+  const n=e.target.closest('#nav button');if(n)location.hash='#'+n.dataset.v;
+});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));initMap();
 </script>
 </body>
 </html>
