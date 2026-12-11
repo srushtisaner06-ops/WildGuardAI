@@ -1,0 +1,535 @@
+{
+  "meta": {
+    "generated_at": "2026-12-11T18:44:40Z",
+    "is_sample": false,
+    "split": "train: windows ending by 2023-12-31 | tune: 2024 | test: 2025 | extra out-of-time check: 2026",
+    "season_months": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "data_through": "2026-12-11",
+    "tasks": {
+      "1d": "At least one detection within 1 km on the next day (day t+1)",
+      "7d": "At least one detection within 1 km in days t+1 to t+7"
+    }
+  },
+  "horizons": {
+    "1d": {
+      "tuned": {
+        "plus_recent_fire": {
+          "depth": 6,
+          "best_iter": 55
+        }
+      },
+      "band_cutoffs": [
+        0.0050220625791100836,
+        0.01290618463362117,
+        0.028794297911527777
+      ],
+      "test_2025": {
+        "n_rows": 533468,
+        "weeks_scored": 26,
+        "base_rate": 0.001675826853719436,
+        "base_rate_in_season": 0.00359512164354971,
+        "table": [
+          {
+            "model": "old pattern (loc x season)",
+            "auc": 0.643936771421264,
+            "pr_auc": 0.005206005369242743,
+            "auc_in_season": 0.580840844331745,
+            "pr_auc_in_season": 0.007293468885952724,
+            "top5pct_capture": 0.07721578297467846,
+            "top5pct_capture_in_season": 0.020329414503550226
+          },
+          {
+            "model": "recent-fire persistence",
+            "auc": 0.8213977536423522,
+            "pr_auc": 0.016222180991005638,
+            "auc_in_season": 0.8293113679719971,
+            "pr_auc_in_season": 0.022312356222556007,
+            "top5pct_capture": 0.21539266822365566,
+            "top5pct_capture_in_season": 0.2886409966978907
+          },
+          {
+            "model": "XGB + recent fire",
+            "auc": 0.8949562482789569,
+            "pr_auc": 0.02118982681652172,
+            "auc_in_season": 0.8793705414747204,
+            "pr_auc_in_season": 0.026807332879058246,
+            "top5pct_capture": 0.2089917156482294,
+            "top5pct_capture_in_season": 0.26575794479797443
+          }
+        ],
+        "calibration": {
+          "mean_predicted": 0.0019309478515512027,
+          "actual": 0.001675826853719436,
+          "brier": 0.001657146317011618,
+          "brier_base_rate": 0.001675935258265749
+        },
+        "bands": [
+          {
+            "band": "Low",
+            "rows": 489724,
+            "fire_rate": 0.0006718069769911215
+          },
+          {
+            "band": "Moderate",
+            "rows": 29303,
+            "fire_rate": 0.006313346756304815
+          },
+          {
+            "band": "High",
+            "rows": 10968,
+            "fire_rate": 0.022155361050328226
+          },
+          {
+            "band": "Extreme",
+            "rows": 3473,
+            "fire_rate": 0.03944716383530089
+          }
+        ]
+      },
+      "live_2026": {
+        "n_rows": 492432,
+        "weeks_scored": 21,
+        "base_rate": 0.002999398901777301,
+        "base_rate_in_season": 0.005940264789023124,
+        "table": [
+          {
+            "model": "old pattern (loc x season)",
+            "auc": 0.6511597024430581,
+            "pr_auc": 0.0061309708990232034,
+            "auc_in_season": 0.5902638516327973,
+            "pr_auc_in_season": 0.008543329097756059,
+            "top5pct_capture": 0.06591463904687651,
+            "top5pct_capture_in_season": 0.09525474626419483
+          },
+          {
+            "model": "recent-fire persistence",
+            "auc": 0.8482856540353245,
+            "pr_auc": 0.02380749074946692,
+            "auc_in_season": 0.7921218462995443,
+            "pr_auc_in_season": 0.02527116755702046,
+            "top5pct_capture": 0.19886814856818497,
+            "top5pct_capture_in_season": 0.23656149599796117
+          },
+          {
+            "model": "XGB + recent fire",
+            "auc": 0.8988880403713745,
+            "pr_auc": 0.023261730325578284,
+            "auc_in_season": 0.819130444325118,
+            "pr_auc_in_season": 0.025818028294464265,
+            "top5pct_capture": 0.1982872669774135,
+            "top5pct_capture_in_season": 0.20710446731222373
+          }
+        ],
+        "calibration": {
+          "mean_predicted": 0.0026966793926202423,
+          "actual": 0.002999398901777301,
+          "brier": 0.002959716782383211,
+          "brier_base_rate": 0.0029905501884778347
+        },
+        "bands": [
+          {
+            "band": "Low",
+            "rows": 426788,
+            "fire_rate": 0.0009653504784576886
+          },
+          {
+            "band": "Moderate",
+            "rows": 43950,
+            "fire_rate": 0.011649601820250285
+          },
+          {
+            "band": "High",
+            "rows": 16147,
+            "fire_rate": 0.020994612002229518
+          },
+          {
+            "band": "Extreme",
+            "rows": 5547,
+            "fire_rate": 0.038579412294934196
+          }
+        ]
+      },
+      "bootstrap_auc_gain_ci95": null
+    },
+    "7d": {
+      "tuned": {
+        "weather_season_terrain": {
+          "depth": 4,
+          "best_iter": 80
+        },
+        "plus_recent_fire": {
+          "depth": 6,
+          "best_iter": 69
+        }
+      },
+      "band_cutoffs": [
+        0.02240101366504776,
+        0.0678687414191805,
+        0.12971149196032442
+      ],
+      "test_2025": {
+        "n_rows": 533468,
+        "weeks_scored": 37,
+        "base_rate": 0.011067205530603523,
+        "base_rate_in_season": 0.018933160553430847,
+        "table": [
+          {
+            "model": "old pattern (loc x season)",
+            "auc": 0.7964887827465377,
+            "pr_auc": 0.039615772075644956,
+            "auc_in_season": 0.783028365714873,
+            "pr_auc_in_season": 0.05221878268677997,
+            "top5pct_capture": 0.10893933044771009,
+            "top5pct_capture_in_season": 0.11193137786706268
+          },
+          {
+            "model": "recent-fire persistence",
+            "auc": 0.7372467137407792,
+            "pr_auc": 0.04556383906678423,
+            "auc_in_season": 0.7092228177709554,
+            "pr_auc_in_season": 0.04914222247887502,
+            "top5pct_capture": 0.16507131526613528,
+            "top5pct_capture_in_season": 0.20101991409611142
+          },
+          {
+            "model": "XGB weather+season+terrain",
+            "auc": 0.8034424973130065,
+            "pr_auc": 0.0382168560319584,
+            "auc_in_season": 0.7530113075593142,
+            "pr_auc_in_season": 0.04856748853242443,
+            "top5pct_capture": 0.07292870673798632,
+            "top5pct_capture_in_season": 0.062126226006505525
+          },
+          {
+            "model": "XGB + recent fire",
+            "auc": 0.8567827420401699,
+            "pr_auc": 0.04961479185940755,
+            "auc_in_season": 0.7924905069600698,
+            "pr_auc_in_season": 0.0513687415707157,
+            "top5pct_capture": 0.19031252536583718,
+            "top5pct_capture_in_season": 0.21548087530430077
+          }
+        ],
+        "calibration": {
+          "mean_predicted": 0.01166028612172143,
+          "actual": 0.011067205530603523,
+          "brier": 0.01095825388131853,
+          "brier_base_rate": 0.010984443992646836
+        },
+        "bands": [
+          {
+            "band": "Low",
+            "rows": 468630,
+            "fire_rate": 0.005605701726308602
+          },
+          {
+            "band": "Moderate",
+            "rows": 45922,
+            "fire_rate": 0.043660990374983666
+          },
+          {
+            "band": "High",
+            "rows": 11121,
+            "fire_rate": 0.07373437640499955
+          },
+          {
+            "band": "Extreme",
+            "rows": 7795,
+            "fire_rate": 0.057985888389993585
+          }
+        ]
+      },
+      "live_2026": {
+        "n_rows": 492432,
+        "weeks_scored": 30,
+        "base_rate": 0.01910720668031322,
+        "base_rate_in_season": 0.03939725807468908,
+        "table": [
+          {
+            "model": "old pattern (loc x season)",
+            "auc": 0.7829846119204154,
+            "pr_auc": 0.04881459086185716,
+            "auc_in_season": 0.5936667237036698,
+            "pr_auc_in_season": 0.051465672287426704,
+            "top5pct_capture": 0.07060485824215783,
+            "top5pct_capture_in_season": 0.07301578971258854
+          },
+          {
+            "model": "recent-fire persistence",
+            "auc": 0.7797904136310961,
+            "pr_auc": 0.0762084983523432,
+            "auc_in_season": 0.7145486296623698,
+            "pr_auc_in_season": 0.08778586674510493,
+            "top5pct_capture": 0.1284929896564519,
+            "top5pct_capture_in_season": 0.1380743328094243
+          },
+          {
+            "model": "XGB weather+season+terrain",
+            "auc": 0.8184645668838884,
+            "pr_auc": 0.051985527822845046,
+            "auc_in_season": 0.6381651417086847,
+            "pr_auc_in_season": 0.052846168418063236,
+            "top5pct_capture": 0.054494872362331956,
+            "top5pct_capture_in_season": 0.06067531396553477
+          },
+          {
+            "model": "XGB + recent fire",
+            "auc": 0.8521326244475284,
+            "pr_auc": 0.06748457322606874,
+            "auc_in_season": 0.7128281816434164,
+            "pr_auc_in_season": 0.06999145918101014,
+            "top5pct_capture": 0.10278513531672136,
+            "top5pct_capture_in_season": 0.11433531138007215
+          }
+        ],
+        "calibration": {
+          "mean_predicted": 0.013952495332674302,
+          "actual": 0.01910720668031322,
+          "brier": 0.018192338065761583,
+          "brier_base_rate": 0.018745140245074593
+        },
+        "bands": [
+          {
+            "band": "Low",
+            "rows": 382892,
+            "fire_rate": 0.005939011522831503
+          },
+          {
+            "band": "Moderate",
+            "rows": 91731,
+            "fire_rate": 0.06304302798399669
+          },
+          {
+            "band": "High",
+            "rows": 16845,
+            "fire_rate": 0.07859899079845652
+          },
+          {
+            "band": "Extreme",
+            "rows": 964,
+            "fire_rate": 0.029045643153526972
+          }
+        ]
+      },
+      "bootstrap_auc_gain_ci95": {
+        "vs_old_pattern": [
+          0.017871283987941026,
+          0.12336266154085683
+        ],
+        "vs_recent_fire": [
+          0.07994881227167384,
+          0.1596313854714118
+        ]
+      }
+    }
+  },
+  "shap_global": {
+    "1d": [
+      {
+        "feature": "Detections within 5 km, last 30 days",
+        "label": "Detections within 5 km, last 30 days",
+        "mean_abs_shap": 0.6481723785400391
+      },
+      {
+        "feature": "Rain, last 90 days",
+        "label": "Rain, last 90 days",
+        "mean_abs_shap": 0.6420888900756836
+      },
+      {
+        "feature": "Detections within 5 km, last 7 days",
+        "label": "Detections within 5 km, last 7 days",
+        "mean_abs_shap": 0.6420096755027771
+      },
+      {
+        "feature": "Time of year",
+        "label": "Time of year",
+        "mean_abs_shap": 0.38611435890197754
+      },
+      {
+        "feature": "Rain, last 7 days",
+        "label": "Rain, last 7 days",
+        "mean_abs_shap": 0.33833035826683044
+      },
+      {
+        "feature": "Air dryness, last 7 days",
+        "label": "Air dryness, last 7 days",
+        "mean_abs_shap": 0.15402668714523315
+      },
+      {
+        "feature": "Rain, last 30 days",
+        "label": "Rain, last 30 days",
+        "mean_abs_shap": 0.14971372485160828
+      },
+      {
+        "feature": "Elevation",
+        "label": "Elevation",
+        "mean_abs_shap": 0.12100376188755035
+      },
+      {
+        "feature": "Days since rain",
+        "label": "Days since rain",
+        "mean_abs_shap": 0.12099103629589081
+      },
+      {
+        "feature": "Air temperature, last 30 days",
+        "label": "Air temperature, last 30 days",
+        "mean_abs_shap": 0.07922130078077316
+      },
+      {
+        "feature": "Wind speed, last 7 days",
+        "label": "Wind speed, last 7 days",
+        "mean_abs_shap": 0.04832320660352707
+      },
+      {
+        "feature": "Air temperature, last 7 days",
+        "label": "Air temperature, last 7 days",
+        "mean_abs_shap": 0.04473765939474106
+      },
+      {
+        "feature": "Detections within 1 km, last 7 days",
+        "label": "Detections within 1 km, last 7 days",
+        "mean_abs_shap": 0.038152772933244705
+      },
+      {
+        "feature": "Air dryness, last 30 days",
+        "label": "Air dryness, last 30 days",
+        "mean_abs_shap": 0.02833567187190056
+      },
+      {
+        "feature": "Detections within 1 km, last 30 days",
+        "label": "Detections within 1 km, last 30 days",
+        "mean_abs_shap": 0.008452991023659706
+      },
+      {
+        "feature": "Detections within 1 km, last 90 days",
+        "label": "Detections within 1 km, last 90 days",
+        "mean_abs_shap": 0.007513845805078745
+      },
+      {
+        "feature": "Slope",
+        "label": "Slope",
+        "mean_abs_shap": 0.005721052177250385
+      },
+      {
+        "feature": "Land cover",
+        "label": "Land cover",
+        "mean_abs_shap": 0.0035964029375463724
+      },
+      {
+        "feature": "Slope direction",
+        "label": "Slope direction",
+        "mean_abs_shap": 0.0025618865620344877
+      }
+    ],
+    "7d": [
+      {
+        "feature": "Time of year",
+        "label": "Time of year",
+        "mean_abs_shap": 0.9285886883735657
+      },
+      {
+        "feature": "Rain, last 90 days",
+        "label": "Rain, last 90 days",
+        "mean_abs_shap": 0.5466766953468323
+      },
+      {
+        "feature": "Detections within 5 km, last 30 days",
+        "label": "Detections within 5 km, last 30 days",
+        "mean_abs_shap": 0.48636412620544434
+      },
+      {
+        "feature": "Detections within 5 km, last 7 days",
+        "label": "Detections within 5 km, last 7 days",
+        "mean_abs_shap": 0.4406212866306305
+      },
+      {
+        "feature": "Rain, last 30 days",
+        "label": "Rain, last 30 days",
+        "mean_abs_shap": 0.4367906153202057
+      },
+      {
+        "feature": "Rain, last 7 days",
+        "label": "Rain, last 7 days",
+        "mean_abs_shap": 0.21709999442100525
+      },
+      {
+        "feature": "Elevation",
+        "label": "Elevation",
+        "mean_abs_shap": 0.17194363474845886
+      },
+      {
+        "feature": "Air dryness, last 7 days",
+        "label": "Air dryness, last 7 days",
+        "mean_abs_shap": 0.12375636398792267
+      },
+      {
+        "feature": "Air temperature, last 30 days",
+        "label": "Air temperature, last 30 days",
+        "mean_abs_shap": 0.10228963196277618
+      },
+      {
+        "feature": "Air temperature, last 7 days",
+        "label": "Air temperature, last 7 days",
+        "mean_abs_shap": 0.04269261658191681
+      },
+      {
+        "feature": "Air dryness, last 30 days",
+        "label": "Air dryness, last 30 days",
+        "mean_abs_shap": 0.03794313594698906
+      },
+      {
+        "feature": "Days since rain",
+        "label": "Days since rain",
+        "mean_abs_shap": 0.03727077320218086
+      },
+      {
+        "feature": "Detections within 1 km, last 30 days",
+        "label": "Detections within 1 km, last 30 days",
+        "mean_abs_shap": 0.021116137504577637
+      },
+      {
+        "feature": "Wind speed, last 7 days",
+        "label": "Wind speed, last 7 days",
+        "mean_abs_shap": 0.01899459958076477
+      },
+      {
+        "feature": "Detections within 1 km, last 90 days",
+        "label": "Detections within 1 km, last 90 days",
+        "mean_abs_shap": 0.013855813071131706
+      },
+      {
+        "feature": "Slope",
+        "label": "Slope",
+        "mean_abs_shap": 0.006165150087326765
+      },
+      {
+        "feature": "Detections within 1 km, last 7 days",
+        "label": "Detections within 1 km, last 7 days",
+        "mean_abs_shap": 0.004860727582126856
+      },
+      {
+        "feature": "Slope direction",
+        "label": "Slope direction",
+        "mean_abs_shap": 0.004313840065151453
+      },
+      {
+        "feature": "Land cover",
+        "label": "Land cover",
+        "mean_abs_shap": 0.00348438648506999
+      }
+    ]
+  },
+  "limitations": [
+    "No dated vegetation, moisture or surface-temperature features (the satellite file is an undated composite).",
+    "Weather is ERA5-scale (about 26 cells): it gives timing, not valley-level detail.",
+    "Training labels use standard-processing FIRMS data; the newest weeks use near-real-time data, which can differ slightly.",
+    "Detections include non-forest burning. The score is a chance of a satellite detection, not of burned area.",
+    "One test year (2025) and one partial check year (2026): treat results as indicative.",
+    "Probabilities are corrected for training subsampling but are not formally calibrated; see the calibration line."
+  ]
+}

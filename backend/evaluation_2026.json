@@ -1,0 +1,34 @@
+[
+  {
+    "model": "old pattern (loc x season)",
+    "auc": 0.783,
+    "pr_auc": 0.0488,
+    "auc_in_season": 0.5937,
+    "top5pct_capture": 0.0706,
+    "top5pct_capture_in_season": 0.073
+  },
+  {
+    "model": "recent-fire persistence",
+    "auc": 0.7798,
+    "pr_auc": 0.0762,
+    "auc_in_season": 0.7145,
+    "top5pct_capture": 0.1285,
+    "top5pct_capture_in_season": 0.1381
+  },
+  {
+    "model": "XGB weather+season+terrain",
+    "auc": 0.8185,
+    "pr_auc": 0.052,
+    "auc_in_season": 0.6382,
+    "top5pct_capture": 0.0545,
+    "top5pct_capture_in_season": 0.0607
+  },
+  {
+    "model": "XGB + recent fire",
+    "auc": 0.8521,
+    "pr_auc": 0.0675,
+    "auc_in_season": 0.7128,
+    "top5pct_capture": 0.1028,
+    "top5pct_capture_in_season": 0.1143
+  }
+]

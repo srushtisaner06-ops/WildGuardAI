@@ -1,5 +1,12 @@
-fastapi>=0.110
-uvicorn[standard]>=0.29
-pydantic>=2
-pytest>=8
-httpx>=0.27
+fastapi
+uvicorn[standard]
+pydantic
+pytest
+httpx
+# needed only by refresh.py (daily update)
+numpy
+pandas
+requests
+scipy
+xgboost
+scikit-learn

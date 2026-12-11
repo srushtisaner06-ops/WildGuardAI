@@ -1,0 +1,69 @@
+{
+  "created": "2026-12-11T18:45:48Z",
+  "fetch_days": 100,
+  "lookback": 90,
+  "horizons": {
+    "1d": {
+      "file": "model_1d.json",
+      "features": [
+        "elevation",
+        "slope",
+        "aspect",
+        "land_cover",
+        "doy_sin",
+        "doy_cos",
+        "temp_7",
+        "temp_30",
+        "gap_7",
+        "gap_30",
+        "rain_7",
+        "rain_30",
+        "rain_90",
+        "dry_days",
+        "wind_7",
+        "fire1_7",
+        "fire1_30",
+        "fire1_90",
+        "fire5_7",
+        "fire5_30"
+      ],
+      "neg_keep": 0.3,
+      "band_cutoffs": [
+        0.0050220625791100836,
+        0.01290618463362117,
+        0.028794297911527777
+      ]
+    },
+    "7d": {
+      "file": "model_7d.json",
+      "features": [
+        "elevation",
+        "slope",
+        "aspect",
+        "land_cover",
+        "doy_sin",
+        "doy_cos",
+        "temp_7",
+        "temp_30",
+        "gap_7",
+        "gap_30",
+        "rain_7",
+        "rain_30",
+        "rain_90",
+        "dry_days",
+        "wind_7",
+        "fire1_7",
+        "fire1_30",
+        "fire1_90",
+        "fire5_7",
+        "fire5_30"
+      ],
+      "neg_keep": 0.3,
+      "band_cutoffs": [
+        0.02240101366504776,
+        0.0678687414191805,
+        0.12971149196032442
+      ]
+    }
+  }
+}

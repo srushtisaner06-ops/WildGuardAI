@@ -1,16 +1,19 @@
-"""WildGuard AI backend.
+"""WildGuard AI backend (v2): fire risk for TODAY and the NEXT 7 DAYS.
 
-Serves the saved step-5 predictions (risk_points.json) and the saved model
-evaluation (evaluation_results.json). No model runs here: the notebook did the
-training and evaluation, this just reads the files and answers queries.
+Serves risk_latest.json (written daily by refresh.py or the training notebook) and
+evaluation_recent.json (the model's test results). No model runs here.
+The backend re-reads either file automatically when it changes, so a daily refresh
+needs no restart.
 
 Run:  uvicorn app:app --reload --port 8000
 Docs: http://localhost:8000/docs
 """
 import json
 import os
+import threading
+from datetime import date
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Callable, Literal, Optional
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,12 +21,15 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 HERE = Path(__file__).parent
-DATA_PATH = Path(os.environ.get("RISK_JSON", HERE / "risk_points.json"))
+RISK_PATH = Path(os.environ.get("RISK_JSON", HERE / "risk_latest.json"))
+EVAL_PATH = Path(os.environ.get("EVAL_JSON", HERE / "evaluation_recent.json"))
 DASHBOARD_PATH = Path(os.environ.get("DASHBOARD_HTML", HERE / "dashboard.html"))
-EVAL_PATH = Path(os.environ.get("EVAL_JSON", HERE / "evaluation_results.json"))
+STALE_AFTER_DAYS = int(os.environ.get("STALE_AFTER_DAYS", "2"))
 
 Band = Literal["Low", "Moderate", "High", "Extreme"]
+Horizon = Literal["1d", "7d"]
 BANDS: list[str] = ["Low", "Moderate", "High", "Extreme"]
+HORIZONS: list[str] = ["1d", "7d"]
 
 # Decision-support rule: band -> recommended action (shown in the click panel).
 ACTIONS = {
@@ -34,198 +40,252 @@ ACTIONS = {
 }
 
 
+def today() -> date:
+    """Server date. WG_TODAY (YYYY-MM-DD) overrides it, for tests."""
+    return date.fromisoformat(os.environ["WG_TODAY"]) if os.environ.get("WG_TODAY") else date.today()
+
+
+# ---------------- data models (the schema of risk_latest.json) ----------------
 class Reason(BaseModel):
     feature: str
     label: str
     value: str
     effect: Literal["raises", "lowers"]
-    shap: float
+    shap: float = 0.0
 
 
-class Point(BaseModel):
+class Score(BaseModel):
     id: int
-    lat: float
-    lon: float
     prob: float
     band: Band
     reasons: list[Reason]
 
 
-class Meta(BaseModel):
+class Location(BaseModel):
+    id: int
+    lat: float
+    lon: float
+
+
+class HorizonData(BaseModel):
+    label: str
+    window_start: str
+    window_end: str
     band_cutoffs_prob: list[float]
-    note: str
+    scores: list[Score]
+
+
+class Meta(BaseModel):
+    as_of: str
+    generated_at: str = ""
+    weather_through: str = ""
+    fires_through: str = ""
+    is_sample: bool = False
+    note: str = ""
 
 
 class Dataset(BaseModel):
     meta: Meta
-    points: list[Point]
+    locations: list[Location]
+    horizons: dict[str, HorizonData]
 
 
-def load_dataset(path: Path = DATA_PATH) -> Dataset:
-    """Load and validate the JSON. A malformed file fails here, at startup."""
+class Loaded:
+    """A validated dataset plus lookup tables."""
+
+    def __init__(self, ds: Dataset):
+        self.ds = ds
+        self.loc = {l.id: l for l in ds.locations}
+        self.score = {h: {s.id: s for s in hd.scores} for h, hd in ds.horizons.items()}
+
+
+def load_dataset(path: Path = RISK_PATH) -> Loaded:
+    """Load and validate. A malformed file fails here and is never served."""
     with open(path, encoding="utf-8") as f:
         ds = Dataset.model_validate(json.load(f))
-    ids = [p.id for p in ds.points]
+    ids = [l.id for l in ds.locations]
     if len(ids) != len(set(ids)):
-        raise ValueError("duplicate ids in risk_points.json")
-    return ds
+        raise ValueError("duplicate location ids")
+    if not ds.horizons or not set(ds.horizons) <= set(HORIZONS):
+        raise ValueError(f"horizons must be a non-empty subset of {HORIZONS}, got {list(ds.horizons)}")
+    for h, hd in ds.horizons.items():
+        if {s.id for s in hd.scores} != set(ids):
+            raise ValueError(f"horizon {h}: scores do not cover exactly the listed locations")
+        if len(hd.band_cutoffs_prob) != 3:
+            raise ValueError(f"horizon {h}: need 3 band cutoffs")
+    return Loaded(ds)
 
 
-DS = load_dataset()
-BY_ID = {p.id: p for p in DS.points}
-
-# Friendly feature names, taken from the labels already stored in risk_points.json.
-FEATURE_LABELS: dict[str, str] = {}
-for _p in DS.points:
-    for _r in _p.reasons:
-        FEATURE_LABELS.setdefault(_r.feature, _r.label)
-
-# ---- Model evaluation (evaluation_results.json), read-only -------------------
-# Every number served by /metrics, /validation and /shap-global comes from this
-# file. If it is missing or malformed, only those three endpoints return 503;
-# the map, alerts and summary endpoints keep working.
-EVAL_REQUIRED = ["meta", "models", "baseline_formula", "band_validation_oof_xgb",
-                 "band_validation_formula", "band_validation_map_INSAMPLE",
-                 "band_validation_map_INSAMPLE_note", "shap_global"]
+EVAL_REQUIRED = ["meta", "horizons", "shap_global", "limitations"]
 
 
 def load_eval(path: Path = EVAL_PATH) -> dict:
-    """Load evaluation_results.json and check the sections the API relies on."""
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
     missing = [k for k in EVAL_REQUIRED if k not in data]
     if missing:
-        raise ValueError(f"evaluation_results.json is missing sections: {missing}")
+        raise ValueError(f"evaluation_recent.json is missing sections: {missing}")
     return data
 
 
-try:
-    EVAL: Optional[dict] = load_eval()
-    EVAL_ERROR: Optional[str] = None
-except Exception as exc:  # keep the rest of the API alive
-    EVAL, EVAL_ERROR = None, f"{type(exc).__name__}: {exc}"
+class FileStore:
+    """Loads a file on first use and again whenever its modification time changes.
+    A bad new file is rejected and the last good one keeps being served."""
+
+    def __init__(self, path: Path, loader: Callable, name: str):
+        self.path, self.loader, self.name = path, loader, name
+        self.mtime, self.obj, self.error = None, None, None
+        self.lock = threading.Lock()
+
+    def get(self):
+        with self.lock:
+            try:
+                m = self.path.stat().st_mtime
+            except FileNotFoundError:
+                self.error = f"{self.path.name} not found"
+                if self.obj is None:
+                    raise HTTPException(503, {"error": f"{self.name} is not available", "reason": self.error})
+                return self.obj
+            if m != self.mtime:
+                try:
+                    self.obj, self.mtime, self.error = self.loader(self.path), m, None
+                except Exception as exc:
+                    self.error = f"{type(exc).__name__}: {exc}"
+                    self.mtime = m                       # do not retry the same bad file on every request
+                    if self.obj is None:
+                        raise HTTPException(503, {"error": f"{self.name} could not be loaded", "reason": self.error})
+            return self.obj
 
 
-def get_eval(*extra_sections: str) -> dict:
-    if EVAL is None:
-        raise HTTPException(503, {"error": "evaluation_results.json could not be loaded",
-                                  "reason": EVAL_ERROR})
-    missing = [k for k in extra_sections if k not in EVAL]
-    if missing:
-        raise HTTPException(503, {"error": "evaluation_results.json lacks required sections",
-                                  "missing": missing})
-    return EVAL
+RISK = FileStore(RISK_PATH, load_dataset, "risk_latest.json")
+EVAL = FileStore(EVAL_PATH, load_eval, "evaluation_recent.json")
 
-app = FastAPI(title="WildGuard AI", version="1.1",
-              description="Spatial fire-susceptibility map (2021-2025 composite), not a daily forecast.")
+
+def data() -> Loaded:
+    return RISK.get()
+
+
+def horizon_of(L: Loaded, h: str) -> HorizonData:
+    if h not in L.ds.horizons:
+        raise HTTPException(404, f"horizon {h} is not in the loaded data (available: {list(L.ds.horizons)})")
+    return L.ds.horizons[h]
+
+
+def freshness(meta: Meta) -> dict:
+    age = (today() - date.fromisoformat(meta.as_of)).days
+    return {"age_days": age, "stale": age > STALE_AFTER_DAYS}
+
+
+app = FastAPI(title="WildGuard AI", version="2.0",
+              description="Fire risk for today and the next 7 days: the chance of at least one satellite fire "
+                          "detection within 1 km, estimated from recent weather, recent fires, season and terrain.")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], allow_headers=["*"])
 
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "points": len(DS.points), "evaluation_loaded": EVAL is not None}
+    out = {"status": "ok", "risk_loaded": False, "evaluation_loaded": False}
+    try:
+        L = data()
+        out.update(risk_loaded=True, points=len(L.ds.locations), as_of=L.ds.meta.as_of, is_sample=L.ds.meta.is_sample,
+                   horizons=list(L.ds.horizons), **freshness(L.ds.meta))
+    except HTTPException as e:
+        out.update(status="degraded", risk_error=e.detail)
+    try:
+        EVAL.get()
+        out["evaluation_loaded"] = True
+    except HTTPException:
+        pass
+    if RISK.error:
+        out["last_risk_error"] = RISK.error
+    return out
+
+
+@app.get("/forecast-info")
+def forecast_info():
+    """What the numbers are about: as-of date, the window each horizon covers, freshness, sample flag."""
+    L = data()
+    m = L.ds.meta
+    return {**m.model_dump(), **freshness(m), "bands": BANDS, "actions": ACTIONS,
+            "horizons": {h: {"label": hd.label, "window_start": hd.window_start, "window_end": hd.window_end,
+                             "band_cutoffs_prob": hd.band_cutoffs_prob} for h, hd in L.ds.horizons.items()}}
 
 
 @app.get("/risk-map")
-def risk_map(band: Optional[Band] = None,
-             min_prob: float = Query(0.0, ge=0.0, le=1.0)):
-    """Light version of every point for drawing the map (no reasons)."""
-    pts = [p for p in DS.points
-           if (band is None or p.band == band) and p.prob >= min_prob]
-    return {"count": len(pts),
-            "points": [{"id": p.id, "lat": p.lat, "lon": p.lon,
-                        "prob": p.prob, "band": p.band} for p in pts]}
+def risk_map(horizon: Horizon = "7d", band: Optional[Band] = None, min_prob: float = Query(0.0, ge=0.0, le=1.0)):
+    """Light version of every location for drawing the map (no reasons)."""
+    L = data()
+    hd = horizon_of(L, horizon)
+    pts = [{"id": s.id, "lat": L.loc[s.id].lat, "lon": L.loc[s.id].lon, "prob": s.prob, "band": s.band}
+           for s in hd.scores if (band is None or s.band == band) and s.prob >= min_prob]
+    return {"horizon": horizon, "count": len(pts), "points": pts}
 
 
 @app.get("/risk/{point_id}")
 def risk_detail(point_id: int):
-    p = BY_ID.get(point_id)
-    if p is None:
+    """One location, both horizons, with the main reasons and suggested action for each."""
+    L = data()
+    loc = L.loc.get(point_id)
+    if loc is None:
         raise HTTPException(404, f"No location with id {point_id}")
-    return {**p.model_dump(), "action": ACTIONS[p.band]}
+    hz = {}
+    for h, hd in L.ds.horizons.items():
+        s = L.score[h][point_id]
+        hz[h] = {"label": hd.label, "window_start": hd.window_start, "window_end": hd.window_end,
+                 "prob": s.prob, "band": s.band, "reasons": [r.model_dump() for r in s.reasons], "action": ACTIONS[s.band]}
+    return {"id": point_id, "lat": loc.lat, "lon": loc.lon, "as_of": L.ds.meta.as_of, "horizons": hz}
 
 
 @app.get("/alerts")
-def alerts(limit: int = Query(50, ge=1, le=500),
-           band: Optional[Literal["High", "Extreme"]] = None):
+def alerts(horizon: Horizon = "7d", limit: int = Query(50, ge=1, le=500), band: Optional[Literal["High", "Extreme"]] = None):
     """Highest-risk locations first. Only High and Extreme appear here."""
+    L = data()
+    hd = horizon_of(L, horizon)
     wanted = {band} if band else {"High", "Extreme"}
-    top = sorted((p for p in DS.points if p.band in wanted),
-                 key=lambda p: p.prob, reverse=True)
-    total = sum(1 for p in DS.points if p.band in wanted)
-    return {"total": total, "returned": min(limit, total),
-            "alerts": [{"id": p.id, "lat": p.lat, "lon": p.lon, "prob": p.prob,
-                        "band": p.band, "top_reason": p.reasons[0].model_dump() if p.reasons else None,
-                        "action": ACTIONS[p.band]} for p in top[:limit]]}
+    rows = sorted((s for s in hd.scores if s.band in wanted), key=lambda s: s.prob, reverse=True)
+    return {"horizon": horizon, "window_start": hd.window_start, "window_end": hd.window_end,
+            "total": len(rows), "returned": min(limit, len(rows)),
+            "alerts": [{"id": s.id, "lat": L.loc[s.id].lat, "lon": L.loc[s.id].lon, "prob": s.prob, "band": s.band,
+                        "top_reason": s.reasons[0].model_dump() if s.reasons else None, "action": ACTIONS[s.band]}
+                       for s in rows[:limit]]}
 
 
 @app.get("/summary")
-def summary():
+def summary(horizon: Horizon = "7d"):
+    L = data()
+    hd = horizon_of(L, horizon)
     counts = {b: 0 for b in BANDS}
-    for p in DS.points:
-        counts[p.band] += 1
-    lats = [p.lat for p in DS.points]
-    lons = [p.lon for p in DS.points]
-    return {"total_points": len(DS.points), "band_counts": counts,
-            "band_cutoffs_prob": DS.meta.band_cutoffs_prob, "note": DS.meta.note,
-            "bounds": {"south": min(lats), "north": max(lats),
-                       "west": min(lons), "east": max(lons)},
-            "actions": ACTIONS}
+    for s in hd.scores:
+        counts[s.band] += 1
+    lats = [l.lat for l in L.ds.locations]
+    lons = [l.lon for l in L.ds.locations]
+    return {"horizon": horizon, "label": hd.label, "window_start": hd.window_start, "window_end": hd.window_end,
+            "as_of": L.ds.meta.as_of, "total_points": len(L.ds.locations), "band_counts": counts,
+            "band_cutoffs_prob": hd.band_cutoffs_prob, "note": L.ds.meta.note,
+            "bounds": {"south": min(lats), "north": max(lats), "west": min(lons), "east": max(lons)}, "actions": ACTIONS}
 
 
-@app.get("/metrics")
-def metrics(include_curves: bool = False):
-    """Out-of-fold model comparison. ROC curve points are omitted unless include_curves=true."""
-    ev = get_eval()
-    keep = lambda d: {k: v for k, v in d.items() if include_curves or k != "roc_curve"}
-    return {
-        "meta": ev["meta"],
-        "interpretation": ev.get("interpretation"),
-        "selected_model": ev.get("validation", {}).get("final_model", {}).get("name"),
-        "models": [{"key": k, **keep(m)} for k, m in ev["models"].items()],
-        "baseline_formula": keep(ev["baseline_formula"]),
-        "band_validation": {
-            "oof_xgb": {"evidence": "out_of_fold", "is_independent_validation": True,
-                        "bands": ev["band_validation_oof_xgb"]},
-            "formula": {"evidence": "fixed_rule_no_fitting", "is_independent_validation": True,
-                        "bands": ev["band_validation_formula"]},
-            "map_insample": {"evidence": "in_sample", "is_independent_validation": False,
-                             "note": ev["band_validation_map_INSAMPLE_note"],
-                             "bands": ev["band_validation_map_INSAMPLE"]},
-        },
-    }
-
-
-@app.get("/validation")
-def validation():
-    """Phase 3 scientific validation: bootstrap comparison, spatial CV, temporal check, limitations."""
-    ev = get_eval("validation", "interpretation")
-    return {"interpretation": ev["interpretation"], **ev["validation"]}
+@app.get("/evaluation")
+def evaluation():
+    """Test results: 2025 hold-out and the 2026 check, against baselines. Read from evaluation_recent.json."""
+    return EVAL.get()
 
 
 @app.get("/shap-global")
-def shap_global():
-    """Global feature importance (mean |SHAP|) of the deployed model, largest first."""
-    ev = get_eval()
-    rows = sorted(ev["shap_global"], key=lambda r: r["mean_abs_shap"], reverse=True)
+def shap_global(horizon: Horizon = "7d"):
+    """Which inputs the model leans on most (mean |SHAP|, 2025 sample), largest first."""
+    ev = EVAL.get()
+    rows = sorted(ev["shap_global"].get(horizon, []), key=lambda r: r["mean_abs_shap"], reverse=True)
+    if not rows:
+        raise HTTPException(404, f"no SHAP summary for horizon {horizon}")
     total = sum(r["mean_abs_shap"] for r in rows)
-    n_cells = ev.get("validation", {}).get("spatial_cv", {}).get("n_weather_cells")
-    caveats = ["Mean |SHAP| is the average size of a feature's push on the model's output across all "
-               "locations. It shows what the model relies on, not what causes fires.",
-               "Computed from the model fitted on all locations (in-sample); it explains the model, "
-               "it is not a validation result."]
-    if n_cells:
-        caveats.append(f"Weather features take only {n_cells} distinct regional values, so they act "
-                       "as regional context rather than evidence of weather mechanisms.")
-    return {"model": ev.get("validation", {}).get("final_model", {}).get("name"),
-            "units": "mean absolute SHAP value, log-odds units of the model output",
-            "n_features": len(rows),
-            "features": [{"rank": i, "feature": r["feature"],
-                          "label": FEATURE_LABELS.get(r["feature"], r["feature"]),
+    return {"horizon": horizon, "units": "mean absolute SHAP value, log-odds units of the model output", "n_features": len(rows),
+            "features": [{"rank": i, "feature": r["feature"], "label": r.get("label", r["feature"]),
                           "mean_abs_shap": r["mean_abs_shap"],
-                          "share_of_total": round(r["mean_abs_shap"] / total, 4) if total else None}
-                         for i, r in enumerate(rows, 1)],
-            "caveats": caveats}
+                          "share_of_total": round(r["mean_abs_shap"] / total, 4) if total else None} for i, r in enumerate(rows, 1)],
+            "caveats": ["Mean |SHAP| is the average size of an input's push on the model's output. It shows what the model "
+                        "relies on, not what causes fires.",
+                        "Computed on a sample of 2025 rows."]}
 
 
 @app.get("/", include_in_schema=False)

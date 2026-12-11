@@ -1,2487 +1,338 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>WildGuard AI — Forest Fire Geo-Portal</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  <link rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap">
-  <style>
-    :root {
-      --forest-950: #0c2619;
-      --forest-900: #133825;
-      --forest-800: #1a4d32;
-      --forest-700: #226441;
-      --forest-600: #2c8053;
-      --forest-500: #3ca068;
-      --forest-100: #e7f3eb;
-      --forest-50: #f3f8f5;
-      --ink: #13261c;
-      --ink2: #486153;
-      --line: #cfe0d5;
-      --line2: #e2ede6;
-      --card: #ffffff;
-      --card2: #f7fbf8;
-      --amber: #f59e0b;
-      --amber-dark: #b45309;
-      --low: #eab308;
-      --mod: #f97316;
-      --high: #ea580c;
-      --ext: #dc2626;
-      --r: 14px;
-      --shadow: 0 6px 24px rgba(15, 45, 28, .07);
-      --shadow-lg: 0 14px 36px rgba(12, 38, 25, .14)
-    }
-
-    * {
-      box-sizing: border-box
-    }
-
-    [hidden] {
-      display: none !important
-    }
-
-    html {
-      scroll-behavior: smooth
-    }
-
-    body {
-      margin: 0;
-      background: var(--forest-50);
-      color: var(--ink);
-      font: 15.5px/1.55 Outfit, system-ui, -apple-system, sans-serif;
-      -webkit-font-smoothing: antialiased
-    }
-
-    a {
-      color: inherit
-    }
-
-    /* Portal Masthead (inspired by Geo-Portal header) */
-    .masthead {
-      background: linear-gradient(120deg, var(--forest-950) 0%, var(--forest-800) 48%, var(--forest-700) 100%);
-      color: #fff;
-      padding: 10px 3vw;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      border-bottom: 3px solid var(--forest-500);
-      position: relative;
-      overflow: hidden
-    }
-
-    .masthead:before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      opacity: .14;
-      pointer-events: none;
-      background: radial-gradient(circle at 18% 20%, #86efac 0%, transparent 42%), radial-gradient(circle at 82% 80%, #fbbf24 0%, transparent 38%)
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      text-decoration: none;
-      position: relative;
-      z-index: 1
-    }
-
-    .crest {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, .12);
-      border: 1px solid rgba(255, 255, 255, .26);
-      display: grid;
-      place-items: center;
-      flex: none;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, .2)
-    }
-
-    .brand-text b {
-      display: block;
-      font-size: 20px;
-      letter-spacing: .3px;
-      line-height: 1.15;
-      font-weight: 700
-    }
-
-    .brand-text span {
-      display: block;
-      font-size: 12px;
-      color: #c7ebd3;
-      font-weight: 400
-    }
-
-    .mast-search {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex: 1 1 300px;
-      max-width: 460px;
-      position: relative;
-      z-index: 1
-    }
-
-    .mast-search input {
-      width: 100%;
-      height: 38px;
-      min-height: 38px;
-      padding: 0 14px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, .25);
-      background: rgba(255, 255, 255, .96);
-      color: var(--ink);
-      font: inherit;
-      font-size: 13.5px
-    }
-
-    .mast-search input:focus {
-      outline: 2px solid var(--amber);
-      border-color: transparent
-    }
-
-    .mast-btn {
-      height: 38px;
-      padding: 0 14px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, .25);
-      background: var(--forest-600);
-      color: #fff;
-      font: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background .15s
-    }
-
-    .mast-btn:hover {
-      background: var(--forest-500)
-    }
-
-    .mast-btn.ghost {
-      background: rgba(255, 255, 255, .12)
-    }
-
-    .mast-btn.ghost:hover {
-      background: rgba(255, 255, 255, .22)
-    }
-
-    .mast-meta {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      position: relative;
-      z-index: 1
-    }
-
-    .live-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: rgba(12, 38, 25, .6);
-      border: 1px solid rgba(134, 239, 172, .35);
-      font-size: 12px;
-      color: #e6faec;
-      white-space: nowrap
-    }
-
-    .pulse {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #4ade80;
-      box-shadow: 0 0 0 0 rgba(74, 222, 128, .6);
-      animation: pulse 2s infinite
-    }
-
-    @keyframes pulse {
-      0% {
-        box-shadow: 0 0 0 0 rgba(74, 222, 128, .6)
-      }
-
-      70% {
-        box-shadow: 0 0 0 7px rgba(74, 222, 128, 0)
-      }
-
-      100% {
-        box-shadow: 0 0 0 0 rgba(74, 222, 128, 0)
-      }
-    }
-
-    /* Sub-navigation Strip */
-    .subnav {
-      position: sticky;
-      top: 0;
-      z-index: 900;
-      background: #fff;
-      border-bottom: 1px solid var(--line);
-      padding: 0 3vw;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      box-shadow: 0 2px 10px rgba(15, 45, 28, .04)
-    }
-
-    nav {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      align-items: center
-    }
-
-    nav a {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 11px 14px;
-      text-decoration: none;
-      color: var(--ink2);
-      font-weight: 500;
-      font-size: 14px;
-      border-bottom: 3px solid transparent;
-      transition: all .15s;
-      white-space: nowrap
-    }
-
-    nav a:hover {
-      color: var(--forest-800);
-      background: var(--forest-50)
-    }
-
-    nav a.on {
-      color: var(--forest-800);
-      border-bottom-color: var(--forest-600);
-      font-weight: 700;
-      background: var(--forest-50)
-    }
-
-    nav a svg {
-      width: 15px;
-      height: 15px;
-      opacity: .85
-    }
-
-    .subnav-right {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 12.5px;
-      color: var(--ink2);
-      padding: 6px 0
-    }
-
-    .subnav-right a {
-      color: var(--forest-700);
-      font-weight: 600;
-      text-decoration: none
-    }
-
-    .subnav-right a:hover {
-      text-decoration: underline
-    }
-
-    /* Main Content Area */
-    main.container {
-      padding: 20px 3vw 64px;
-      max-width: 1460px;
-      margin: 0 auto
-    }
-
-    main.fullmap {
-      padding: 0;
-      max-width: none;
-      margin: 0
-    }
-
-    section[id^="v-"] {
-      animation: fadeUp .22s ease
-    }
-
-    @keyframes fadeUp {
-      from {
-        opacity: 0;
-        transform: translateY(5px)
-      }
-
-      to {
-        opacity: 1;
-        transform: none
-      }
-    }
-
-    /* Headings (respecting user sizing preferences) */
-    h1 {
-      font-size: clamp(26px, 3.6vw, 42px);
-      line-height: 1.1;
-      margin: 8px 0 12px;
-      letter-spacing: -.7px;
-      color: var(--forest-950)
-    }
-
-    #v-home h1 {
-      font-size: clamp(30px, 4.3vw, 50px)
-    }
-
-    h2 {
-      font-size: clamp(19px, 2.2vw, 24px);
-      margin: 30px 0 12px;
-      letter-spacing: -.3px;
-      color: var(--forest-900)
-    }
-
-    h3 {
-      font-size: 16.5px;
-      margin: 0 0 6px;
-      color: var(--forest-900)
-    }
-
-    .muted {
-      color: var(--ink2)
-    }
-
-    .small {
-      font-size: 13.5px
-    }
-
-    .lead {
-      font-size: 17.5px;
-      font-weight: 400;
-      color: var(--ink2);
-      margin: 4px 0 16px;
-      max-width: 74ch
-    }
-
-    /* Buttons, Inputs, Cards */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      min-height: 40px;
-      padding: 8px 18px;
-      border: 0;
-      border-radius: 10px;
-      background: var(--forest-700);
-      color: #fff;
-      text-decoration: none;
-      font: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: transform .12s, background .15s, box-shadow .15s
-    }
-
-    .btn:hover {
-      background: var(--forest-800);
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(26, 77, 50, .22)
-    }
-
-    .btn.sec {
-      background: #fff;
-      color: var(--forest-800);
-      border: 1.5px solid var(--line)
-    }
-
-    .btn.sec:hover {
-      background: var(--forest-50);
-      border-color: var(--forest-600);
-      box-shadow: none
-    }
-
-    .btn.amber {
-      background: var(--amber);
-      color: var(--forest-950)
-    }
-
-    .btn.amber:hover {
-      background: #d97706;
-      color: #fff
-    }
-
-    .btn.sm {
-      min-height: 34px;
-      padding: 5px 12px;
-      font-size: 13px;
-      border-radius: 8px
-    }
-
-    input,
-    select {
-      min-height: 38px;
-      padding: 0 12px;
-      border: 1.5px solid var(--line);
-      border-radius: 8px;
-      background: #fff;
-      color: var(--ink);
-      font: inherit;
-      font-size: 14px
-    }
-
-    input:focus,
-    select:focus {
-      outline: none;
-      border-color: var(--forest-600);
-      box-shadow: 0 0 0 3px rgba(44, 128, 83, .12)
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: var(--r);
-      padding: 20px;
-      box-shadow: var(--shadow)
-    }
-
-    .card.soft {
-      background: var(--card2);
-      box-shadow: none
-    }
-
-    .cols {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 20px;
-      align-items: start
-    }
-
-    .cols2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-      gap: 22px;
-      align-items: start
-    }
-
-    .grid4 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 14px
-    }
-
-    .grid3 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 16px
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 4px 12px;
-      border-radius: 999px;
-      background: var(--forest-100);
-      border: 1px solid var(--line);
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--forest-800)
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700
-    }
-
-    /* Real-Time Hero Visual Banner */
-    #hero-media {
-      position: relative;
-      height: 265px;
-      margin: 0 0 22px;
-      border-radius: 18px;
-      overflow: hidden;
-      border: 1px solid var(--line);
-      background: var(--forest-900);
-      box-shadow: var(--shadow-lg)
-    }
-
-    #hero-photo {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: opacity .45s ease;
-      transform: scale(1.01)
-    }
-
-    #hero-photo.loading {
-      opacity: 0
-    }
-
-    #hero-sat-wrap {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      background: #193425
-    }
-
-    #hero-sat-map {
-      width: 100%;
-      height: 100%
-    }
-
-    .hero-scrim {
-      position: absolute;
-      inset: 0;
-      z-index: 3;
-      pointer-events: none;
-      background: linear-gradient(180deg, rgba(12, 38, 25, .55) 0%, rgba(12, 38, 25, .12) 45%, rgba(12, 38, 25, .82) 100%)
-    }
-
-    .hero-top {
-      position: absolute;
-      top: 14px;
-      left: 16px;
-      right: 16px;
-      z-index: 5;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px
-    }
-
-    .hero-bot {
-      position: absolute;
-      bottom: 14px;
-      left: 16px;
-      right: 16px;
-      z-index: 5;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 12px;
-      color: #fff
-    }
-
-    .hero-cap {
-      max-width: 700px;
-      text-shadow: 0 1px 6px rgba(0, 0, 0, .6)
-    }
-
-    .hero-cap strong {
-      display: block;
-      font-size: 16px;
-      font-weight: 700
-    }
-
-    .hero-cap span {
-      font-size: 12.5px;
-      color: #dcfce7
-    }
-
-    .hero-ctrl {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      flex-wrap: wrap
-    }
-
-    .glass-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      border: 1px solid rgba(255, 255, 255, .32);
-      background: rgba(12, 38, 25, .72);
-      backdrop-filter: blur(8px);
-      color: #fff;
-      border-radius: 8px;
-      padding: 6px 11px;
-      font: inherit;
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all .15s
-    }
-
-    .glass-btn:hover,
-    .glass-btn.on {
-      background: var(--forest-500);
-      border-color: #86efac;
-      color: #fff;
-      font-weight: 600
-    }
-
-    .wx-strip {
-      display: inline-flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      background: rgba(12, 38, 25, .76);
-      backdrop-filter: blur(8px);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 12.5px;
-      color: #ecfdf5;
-      border: 1px solid rgba(134, 239, 172, .35)
-    }
-
-    /* Geo-Portal Map Workbench (#v-map) */
-    .portal-wrap {
-      display: flex;
-      height: calc(100vh - 114px);
-      min-height: 600px;
-      position: relative;
-      overflow: hidden;
-      background: #dce6df
-    }
-
-    .layers-panel {
-      width: 300px;
-      flex: none;
-      background: linear-gradient(180deg, var(--forest-900) 0%, var(--forest-800) 100%);
-      color: #fff;
-      display: flex;
-      flex-direction: column;
-      border-right: 2px solid var(--forest-600);
-      transition: margin-left .22s ease;
-      z-index: 500;
-      overflow-y: auto
-    }
-
-    .layers-panel.collapsed {
-      margin-left: -300px
-    }
-
-    .lp-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 13px 16px;
-      background: var(--forest-950);
-      border-bottom: 1px solid rgba(255, 255, 255, .12);
-      font-weight: 700;
-      font-size: 15px
-    }
-
-    .lp-head span {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px
-    }
-
-    .lp-sec {
-      border-bottom: 1px solid rgba(255, 255, 255, .12)
-    }
-
-    .lp-trig {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 12px 16px;
-      background: transparent;
-      border: 0;
-      color: #ecfdf5;
-      font: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: left;
-      transition: background .15s
-    }
-
-    .lp-trig:hover {
-      background: rgba(255, 255, 255, .08)
-    }
-
-    .lp-trig .lbl {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px
-    }
-
-    .lp-body {
-      padding: 10px 16px 14px;
-      background: rgba(9, 28, 18, .38);
-      font-size: 13.5px
-    }
-
-    .lp-sec.closed .lp-body {
-      display: none
-    }
-
-    .band-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 7px 9px;
-      border-radius: 8px;
-      cursor: pointer;
-      margin-bottom: 5px;
-      background: rgba(255, 255, 255, .06);
-      border: 1px solid rgba(255, 255, 255, .1);
-      transition: opacity .15s, background .15s
-    }
-
-    .band-row:hover {
-      background: rgba(255, 255, 255, .12)
-    }
-
-    .band-row[aria-pressed=false] {
-      opacity: .4
-    }
-
-    .lp-check {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 0;
-      cursor: pointer;
-      color: #dcfce7
-    }
-
-    .lp-check input {
-      min-height: auto;
-      width: 16px;
-      height: 16px;
-      accent-color: var(--forest-500)
-    }
-
-    .lp-jump {
-      display: block;
-      width: 100%;
-      text-align: left;
-      padding: 7px 10px;
-      margin-bottom: 5px;
-      border-radius: 7px;
-      border: 1px solid rgba(255, 255, 255, .14);
-      background: rgba(255, 255, 255, .07);
-      color: #fff;
-      font: inherit;
-      font-size: 13px;
-      cursor: pointer
-    }
-
-    .lp-jump:hover {
-      background: var(--forest-600);
-      border-color: #86efac
-    }
-
-    .map-stage {
-      flex: 1;
-      position: relative;
-      min-width: 0
-    }
-
-    #map {
-      width: 100%;
-      height: 100%;
-      z-index: 1
-    }
-
-    .gis-rail {
-      position: absolute;
-      top: 14px;
-      left: 14px;
-      z-index: 450;
-      display: flex;
-      flex-direction: column;
-      gap: 6px
-    }
-
-    .gis-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: rgba(255, 255, 255, .95);
-      color: var(--forest-900);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, .14);
-      transition: all .15s
-    }
-
-    .gis-btn:hover {
-      background: var(--forest-700);
-      color: #fff;
-      border-color: var(--forest-700)
-    }
-
-    .map-pill {
-      position: absolute;
-      top: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 450;
-      background: rgba(12, 38, 25, .86);
-      backdrop-filter: blur(8px);
-      color: #fff;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      border: 1px solid rgba(134, 239, 172, .35);
-      white-space: nowrap;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, .18)
-    }
-
-    .gis-hud {
-      position: absolute;
-      bottom: 24px;
-      right: 14px;
-      z-index: 450;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      align-items: flex-end;
-      pointer-events: none
-    }
-
-    .hud-box {
-      background: rgba(255, 255, 255, .94);
-      backdrop-filter: blur(6px);
-      color: var(--forest-950);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 4px 10px;
-      font-size: 12px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, .12)
-    }
-
-    /* Right Inspector Drawer on Map */
-    .inspector {
-      width: 360px;
-      flex: none;
-      background: #fff;
-      border-left: 1px solid var(--line);
-      display: flex;
-      flex-direction: column;
-      overflow-y: auto;
-      z-index: 480;
-      transition: margin-right .22s ease
-    }
-
-    .inspector.collapsed {
-      margin-right: -360px
-    }
-
-    .insp-head {
-      padding: 13px 16px;
-      background: var(--forest-900);
-      color: #fff;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: 700
-    }
-
-    .insp-body {
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px
-    }
-
-    .insp-score {
-      display: flex;
-      align-items: baseline;
-      gap: 10px
-    }
-
-    .insp-score b {
-      font-size: 56px;
-      line-height: 1;
-      color: var(--forest-900)
-    }
-
-    .sat-thumb {
-      width: 100%;
-      height: 126px;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid var(--line);
-      position: relative;
-      background: var(--forest-900)
-    }
-
-    .sat-thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block
-    }
-
-    .sat-thumb span {
-      position: absolute;
-      bottom: 7px;
-      left: 8px;
-      font-size: 11px;
-      background: rgba(12, 38, 25, .78);
-      padding: 2px 8px;
-      border-radius: 999px;
-      color: #fff
-    }
-
-    /* Tables, Bars & Tabs */
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 14px 0 20px;
-      border-bottom: 1px solid var(--line);
-      padding-bottom: 10px
-    }
-
-    .tabs button {
-      color: var(--ink2);
-      padding: 8px 16px;
-      border: 1px solid transparent;
-      border-radius: 8px;
-      background: none;
-      font: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all .15s
-    }
-
-    .tabs button:hover {
-      background: var(--forest-100);
-      color: var(--forest-900)
-    }
-
-    .tabs button.on {
-      background: var(--forest-700);
-      color: #fff
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: left;
-      font-size: 14px
-    }
-
-    td,
-    th {
-      padding: 11px 10px;
-      border-bottom: 1px solid var(--line2);
-      vertical-align: top
-    }
-
-    th {
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: .4px;
-      color: var(--ink2);
-      font-weight: 700;
-      background: var(--forest-50)
-    }
-
-    tr.clickable {
-      cursor: pointer;
-      transition: background .12s
-    }
-
-    tr.clickable:hover {
-      background: var(--forest-50)
-    }
-
-    tr.expanded {
-      background: var(--forest-100)
-    }
-
-    .scroll {
-      overflow-x: auto
-    }
-
-    .dot {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      margin-right: 7px;
-      vertical-align: middle
-    }
-
-    .ring {
-      display: inline-grid;
-      place-items: center;
-      width: 46px;
-      height: 46px;
-      border-radius: 50%;
-      border: 4.5px solid;
-      font-weight: 700;
-      font-size: 14.5px
-    }
-
-    .lol {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin: 9px 0;
-      font-size: 14px
-    }
-
-    .lol span {
-      width: 205px;
-      flex: none
-    }
-
-    .lol .trk {
-      flex: 1;
-      height: 9px;
-      background: var(--line2);
-      border-radius: 5px;
-      overflow: hidden
-    }
-
-    .lol .trk i {
-      display: block;
-      height: 100%;
-      border-radius: 5px
-    }
-
-    .lol b {
-      width: 54px;
-      text-align: right;
-      font-variant-numeric: tabular-nums
-    }
-
-    .push {
-      display: grid;
-      grid-template-columns: 175px 1fr 50px;
-      gap: 10px;
-      align-items: center;
-      margin-bottom: 12px;
-      font-size: 13.5px
-    }
-
-    .push b,
-    .push span {
-      display: block
-    }
-
-    .push span {
-      font-size: 12px;
-      color: var(--ink2)
-    }
-
-    .axis {
-      position: relative;
-      height: 14px;
-      background: linear-gradient(90deg, transparent calc(50% - 1px), var(--line) 0 calc(50% + 1px), transparent 0);
-      border-radius: 7px
-    }
-
-    .axis i {
-      position: absolute;
-      top: 2px;
-      height: 10px
-    }
-
-    .axis .raises {
-      left: 50%;
-      background: var(--ext);
-      border-radius: 0 5px 5px 0
-    }
-
-    .axis .lowers {
-      right: 50%;
-      background: var(--forest-600);
-      border-radius: 5px 0 0 5px
-    }
-
-    /* Cards, Facts, Flow, Charts */
-    .count-card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-top: 5px solid;
-      border-radius: 14px;
-      padding: 16px;
-      cursor: pointer;
-      transition: transform .15s, box-shadow .15s
-    }
-
-    .count-card:hover,
-    .count-card.active {
-      transform: translateY(-2px);
-      box-shadow: var(--shadow)
-    }
-
-    .count-card b {
-      display: block;
-      font-size: 32px;
-      line-height: 1.1;
-      margin: 4px 0;
-      color: var(--forest-950)
-    }
-
-    .flow-steps {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px;
-      margin: 14px 0
-    }
-
-    .flow-btn {
-      text-align: left;
-      padding: 15px;
-      border-radius: 12px;
-      border: 1.5px solid var(--line);
-      background: #fff;
-      color: var(--ink);
-      font: inherit;
-      cursor: pointer;
-      transition: all .15s
-    }
-
-    .flow-btn:hover {
-      border-color: var(--forest-600)
-    }
-
-    .flow-btn.on {
-      background: var(--forest-800);
-      color: #fff;
-      border-color: var(--forest-800)
-    }
-
-    .flow-btn.on small {
-      color: #bbf7d0
-    }
-
-    .flow-btn b {
-      display: block;
-      font-size: 16px;
-      margin-bottom: 3px
-    }
-
-    .flow-btn small {
-      color: var(--ink2);
-      font-size: 12.5px
-    }
-
-    .fact {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-left: 4px solid var(--forest-600);
-      border-radius: 12px;
-      padding: 16px
-    }
-
-    .fact b {
-      display: block;
-      font-size: 32px;
-      line-height: 1.15;
-      color: var(--forest-900);
-      margin-bottom: 4px
-    }
-
-    .vchart {
-      display: flex;
-      align-items: flex-end;
-      gap: 8px;
-      height: 185px;
-      padding: 18px 8px 6px;
-      border-bottom: 1px solid var(--line)
-    }
-
-    .vbar {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-      height: 100%;
-      gap: 5px;
-      cursor: pointer
-    }
-
-    .vbar .col {
-      width: 100%;
-      max-width: 42px;
-      border-radius: 7px 7px 2px 2px;
-      transition: opacity .15s, transform .15s
-    }
-
-    .vbar:hover .col {
-      opacity: .85;
-      transform: translateY(-2px)
-    }
-
-    .vbar .lbl {
-      font-size: 12px;
-      color: var(--ink2)
-    }
-
-    .vbar .val {
-      font-size: 11px;
-      font-weight: 700
-    }
-
-    /* How It Works Trail */
-    .trail {
-      position: relative
-    }
-
-    .trail:before {
-      content: "";
-      position: absolute;
-      left: 27px;
-      top: 24px;
-      bottom: 24px;
-      width: 2px;
-      background: var(--forest-500)
-    }
-
-    .step {
-      display: grid;
-      grid-template-columns: 56px minmax(0, 4fr) minmax(0, 6fr);
-      gap: 28px;
-      padding: 30px 0;
-      border-bottom: 1px solid var(--line2);
-      align-items: start
-    }
-
-    .step:last-child {
-      border: 0
-    }
-
-    .step h2 {
-      margin: 0;
-      font-size: 30px;
-      line-height: 1.15
-    }
-
-    .node {
-      position: relative;
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      background: var(--forest-800);
-      color: #fff;
-      font-size: 20px;
-      font-weight: 700;
-      box-shadow: 0 0 0 8px var(--forest-50)
-    }
-
-    dl {
-      margin: 0
-    }
-
-    dl div {
-      display: grid;
-      grid-template-columns: 165px 1fr;
-      gap: 14px;
-      padding: 10px 0;
-      border-top: 1px solid var(--line2)
-    }
-
-    dt {
-      font-weight: 700
-    }
-
-    dd {
-      margin: 0
-    }
-
-    .hero-num {
-      font-size: 74px;
-      font-weight: 800;
-      line-height: 1;
-      color: var(--forest-900)
-    }
-
-    .hero-num small {
-      font-size: 20px;
-      font-weight: 400;
-      color: var(--ink2)
-    }
-
-    .gauge {
-      position: relative;
-      display: flex;
-      height: 14px;
-      margin: 16px 0 6px;
-      border-radius: 7px
-    }
-
-    .gauge i {
-      position: absolute;
-      top: -7px;
-      width: 4px;
-      height: 28px;
-      background: var(--forest-950);
-      border-radius: 2px
-    }
-
-    .ticks {
-      display: flex;
-      font-size: 12.5px;
-      color: var(--ink2)
-    }
-
-    /* FAQ & Checklist */
-    details.faq {
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 14px 18px;
-      margin-bottom: 10px
-    }
-
-    details.faq summary {
-      cursor: pointer;
-      font-weight: 600;
-      list-style: none;
-      display: flex;
-      justify-content: space-between;
-      align-items: center
-    }
-
-    details.faq summary::-webkit-details-marker {
-      display: none
-    }
-
-    details.faq summary:after {
-      content: "+";
-      font-size: 20px;
-      color: var(--forest-700);
-      font-weight: 700
-    }
-
-    details.faq[open] summary:after {
-      content: "−"
-    }
-
-    details.faq p {
-      margin: 10px 0 2px;
-      color: var(--ink2)
-    }
-
-    .check-item {
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
-      padding: 14px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: #fff;
-      cursor: pointer
-    }
-
-    .check-item.done {
-      border-color: var(--forest-600);
-      background: var(--forest-100)
-    }
-
-    .check-item input {
-      min-height: auto;
-      width: 19px;
-      height: 19px;
-      margin-top: 2px;
-      accent-color: var(--forest-700)
-    }
-
-    .wave {
-      margin: 36px 0 0;
-      padding: 30px;
-      background: linear-gradient(135deg, var(--forest-950), var(--forest-800));
-      color: #fff;
-      border-radius: 18px
-    }
-
-    .wave .muted {
-      color: #cbe6d4
-    }
-
-    svg text {
-      fill: var(--ink)
-    }
-
-    @media(max-width:960px) {
-      .portal-wrap {
-        flex-direction: column;
-        height: auto
-      }
-
-      .layers-panel {
-        width: 100%;
-        max-height: 300px;
-        margin-left: 0 !important;
-        border-right: 0;
-        border-bottom: 2px solid var(--forest-600)
-      }
-
-      .layers-panel.collapsed {
-        display: none
-      }
-
-      .map-stage {
-        height: 58vh;
-        min-height: 420px
-      }
-
-      .inspector {
-        width: 100%;
-        margin-right: 0 !important;
-        border-left: 0;
-        border-top: 1px solid var(--line)
-      }
-
-      .inspector.collapsed {
-        display: none
-      }
-    }
-
-    @media(max-width:780px) {
-      #hero-media {
-        height: 290px
-      }
-
-      .step {
-        grid-template-columns: 56px 1fr;
-        gap: 16px
-      }
-
-      .step>div:last-child {
-        grid-column: 2
-      }
-
-      .push,
-      dl div {
-        grid-template-columns: 1fr;
-        gap: 4px
-      }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WildGuard AI: fire risk today and next 7 days</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#121816;--panel:#1b2420;--p2:#222d28;--ink:#e8ede9;--muted:#9fb0a6;--line:#33403a;--accent:#7ab4f0;
+--low:#5f9a74;--moderate:#d8b43c;--high:#e0782c;--extreme:#b3261e;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:14px/1.5 "Public Sans",system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);display:grid;grid-template-rows:auto auto 1fr}
+h1,h2,h3{margin:0}h2{font-size:18px;margin-bottom:4px}h3{font-size:14px;margin:0 0 8px}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand b{font-size:18px}.brand span{display:block;color:var(--muted);font-size:12px}
+nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;max-width:100%}
+nav button,.btn,select{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+nav button[aria-current=page]{background:var(--accent);color:#0b1220;border-color:var(--accent);font-weight:600}
+select{background:var(--p2)}
+button:focus-visible,select:focus-visible,.alert:focus-visible,a:focus-visible,.hz:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#banner{padding:6px 18px;font-size:13px;border-bottom:1px solid var(--line);background:var(--p2);color:var(--muted)}
+#banner b{color:var(--ink)}#banner.warn{background:#3a2f12;color:#f0d98a;border-color:#6b5619}#banner.sample{background:#4a1612;color:#ffd0cb;border-color:#b3261e;font-weight:600}
+#banner.err{background:#4a1612;color:#ffd0cb}
+main{min-height:0;position:relative}
+.view{height:100%;overflow:auto}.view[hidden]{display:none!important}
+.mapview{display:grid;grid-template-columns:350px 1fr;overflow:hidden}
+aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+aside section{padding:12px 18px;border-bottom:1px solid var(--line)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;color:var(--ink);background:transparent;border:0;padding:8px 10px;cursor:pointer;font-weight:600}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--accent);color:#0b1220}
+.seg button[disabled]{opacity:.4;cursor:not-allowed}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.chip{display:flex;align-items:center;gap:8px;padding:7px 9px;cursor:pointer;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink);font:inherit;text-align:left}
+.chip .sw{width:12px;height:12px;border-radius:50%;flex:none}.chip .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.chip[aria-pressed=false]{opacity:.45}.chip[aria-pressed=false] .sw{background:transparent!important;border:2px solid currentColor}
+.note{color:var(--muted);font-size:12px;margin:0}.empty{color:var(--muted);margin:0}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;color:#fff;font-weight:600;font-size:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.hz{border:1px solid var(--line);border-radius:6px;padding:8px 10px;cursor:pointer;background:var(--bg)}
+.hz.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.hz .k{color:var(--muted);font-size:12px}.hz .v{font-size:22px;font-weight:700;line-height:1.2}
+.reasons{list-style:none;margin:8px 0;padding:0}.reasons li{padding:6px 0;border-top:1px solid var(--line)}.reasons li:first-child{border:0}
+.up{color:#f08a80;font-weight:600}.down{color:#7fc79a;font-weight:600}
+.action{background:var(--bg);border-left:3px solid var(--accent);padding:8px 10px;margin-top:8px}
+#alerts-wrap{flex:1;min-height:200px;display:flex;flex-direction:column;border:0}
+#alerts{overflow-y:auto;flex:1;margin:0 -18px;padding:0 18px}
+.alert{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);cursor:pointer}
+.alert .p{font-variant-numeric:tabular-nums;font-weight:600;min-width:40px}.alert .t{color:var(--muted);font-size:12.5px;flex:1}
+.alert .dot{width:9px;height:9px;border-radius:50%;flex:none;align-self:center}
+.mapwrap{position:relative;min-height:0}#map{height:100%;width:100%;background:var(--bg)}
+#status{position:absolute;z-index:1000;left:12px;top:12px;background:var(--panel);border:1px solid var(--line);padding:8px 12px;border-radius:4px;max-width:460px}
+#status.hidden{display:none}#status.err{border-color:var(--extreme)}
+.legend{background:var(--panel);color:var(--ink);padding:8px 10px;border:1px solid var(--line);border-radius:4px;font-size:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.pg{max-width:1180px;margin:0 auto;padding:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0 16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.kpi .k{color:var(--muted);font-size:12px}.kpi .v{font-size:22px;font-weight:700}.kpi .s{color:var(--muted);font-size:12px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}th:first-child,td:first-child{text-align:left}
+thead th{color:var(--muted);font-weight:500;font-size:12px}tr.sel{background:var(--p2)}td.l{text-align:left}
+.tag{display:inline-block;font-size:11px;padding:0 7px;border-radius:9px;border:1px solid var(--line);color:var(--muted);margin-left:6px;font-weight:600}
+.tag.ok{color:#7fc79a;border-color:#7fc79a}.tag.bad{color:#f0b35a;border-color:#f0b35a}
+.callout{border-left:3px solid var(--moderate);background:var(--p2);padding:8px 12px;margin:10px 0;font-size:13px}
+.callout.bad{border-color:var(--extreme)}.callout.ok{border-color:var(--low)}
+.msg{padding:24px;color:var(--muted)}.msg.err{color:#f08a80}
+.svg{width:100%;height:auto;max-width:560px;display:block}.svg text{fill:var(--muted);font-size:11px}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;margin-top:8px;color:var(--muted)}
+.lg i{display:inline-block;width:14px;height:4px;margin-right:6px;vertical-align:middle}
+.bar{display:grid;grid-template-columns:minmax(130px,1.3fr) 3fr 54px 54px;gap:10px;align-items:center;padding:5px 0}
+.bar .trk{background:var(--p2);height:14px;border-radius:3px}.bar .trk i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.bar em{color:var(--muted);font-style:normal;text-align:right}.bar b{text-align:right;font-weight:600}
+ul.l{margin:6px 0;padding-left:20px}ul.l li{margin:4px 0}
+.ctl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0}
+@media(max-width:760px){.mapview{grid-template-columns:1fr;grid-template-rows:55% 45%}aside{order:2;border-right:0;border-top:1px solid var(--line)}
+nav{margin-left:0;width:100%}.pg{padding:12px}.bar{grid-template-columns:1fr 1fr 46px 46px}}
+</style>
 </head>
-
 <body>
-  <header class="masthead">
-    <a class="brand" href="#home">
-      <span class="crest" aria-hidden="true">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 2L5 12h4l-3 8h12l-3-8h4L12 2z" />
-          <path d="M12 20v2" />
-        </svg>
-      </span>
-      <span class="brand-text">
-        <b>WILDGUARD AI · GEO-PORTAL</b>
-        <span>Uttarakhand Forest Fire Susceptibility &amp; Decision Support</span>
-      </span>
-    </a>
-
-    <form class="mast-search" id="global-search">
-      <input id="gq" placeholder="Search Location ID (#34) or Coordinates (30.31, 79.01)…"
-        aria-label="Search location or coordinates">
-      <button class="mast-btn" type="submit">Locate</button>
-      <button class="mast-btn ghost" id="g-reset" type="button">Reset</button>
-    </form>
-
-    <div class="mast-meta">
-      <div class="live-chip"><span class="pulse" aria-hidden="true"></span><span id="mast-wx">Live Feed Ready</span>
-      </div>
-    </div>
-  </header>
-
-  <div class="subnav">
-    <nav id="nav" aria-label="Portal sections"></nav>
-    <div class="subnav-right">
-      <span>2021–2025 Spatial Composite</span> ·
-      <a href="/docs" target="_blank" rel="noopener">API Docs</a>
-    </div>
-  </div>
-
-  <main id="main" class="container">
-    <div id="hero-media" aria-label="Live satellite and field imagery">
-      <img id="hero-photo" class="loading" alt="Real-time forest and satellite context">
-      <div id="hero-sat-wrap" hidden>
-        <div id="hero-sat-map"></div>
-      </div>
-      <div class="hero-scrim"></div>
-      <div class="hero-top">
-        <div class="wx-strip" id="wx-pill">
-          <span class="pulse" aria-hidden="true"></span>
-          <span id="wx-text">Connecting to Open-Meteo live telemetry…</span>
-          <button class="glass-btn" id="wx-refresh" title="Refresh live weather" type="button"
-            style="padding:3px 8px">Refresh</button>
-        </div>
-        <div class="hero-ctrl">
-          <button class="glass-btn on" id="mode-photo" type="button">Field Photos</button>
-          <button class="glass-btn" id="mode-sat" type="button">Live Satellite</button>
-          <button class="glass-btn" id="sat-viirs" type="button" hidden>NASA VIIRS</button>
-        </div>
-      </div>
-      <div class="hero-bot">
-        <div class="hero-cap">
-          <strong id="cap-title">Uttarakhand Study Area (29.4–30.3° N, 78.2–80.1° E)</strong>
-          <span id="cap-sub">Fetching live photography &amp; Earth-observation tiles…</span>
-        </div>
-        <div class="hero-ctrl" id="photo-nav">
-          <button class="glass-btn" id="prev-photo" type="button">Prev</button>
-          <span id="photo-idx" style="font-size:12.5px;padding:0 4px">1 / 1</span>
-          <button class="glass-btn" id="next-photo" type="button">Next</button>
-        </div>
-      </div>
-    </div>
-
-    <section id="v-home"></section>
-
-    <!-- Full-bleed GIS Geo-Portal View -->
-    <section id="v-map" hidden>
-      <div class="portal-wrap">
-        <aside class="layers-panel" id="layers-panel" aria-label="GIS Layers Panel">
-          <div class="lp-head">
-            <span>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="2">
-                <polygon points="12 2 2 7 12 12 22 7 12 2" />
-                <polyline points="2 17 12 22 22 17" />
-                <polyline points="2 12 12 17 22 12" />
-              </svg>
-              Layers Panel
-            </span>
-            <button class="mast-btn ghost" id="lp-close" type="button" style="height:28px;padding:0 8px;font-size:12px"
-              title="Collapse panel">◀</button>
-          </div>
-
-          <div class="lp-sec">
-            <button class="lp-trig" type="button"><span class="lbl">Susceptibility Bands</span><span>▾</span></button>
-            <div class="lp-body">
-              <div id="chips"></div>
-              <label style="display:block;margin-top:10px;font-size:12.5px;color:#d1fae5">
-                Min Score Filter: <b id="min-val" style="color:#fff">0</b> / 100
-                <input id="min-prob" type="range" min="0" max="95" value="0" step="5"
-                  style="width:100%;min-height:auto;padding:0;margin-top:4px;accent-color:#4ade80">
-              </label>
-            </div>
-          </div>
-
-          <div class="lp-sec">
-            <button class="lp-trig" type="button"><span class="lbl">Satellite &amp; Base
-                Layers</span><span>▾</span></button>
-            <div class="lp-body">
-              <label class="lp-check"><input type="radio" name="bm" value="esri" checked> Satellite (Esri World
-                Imagery)</label>
-              <label class="lp-check"><input type="radio" name="bm" value="viirs"> Live NASA VIIRS True Color</label>
-              <label class="lp-check"><input type="radio" name="bm" value="topo"> Terrain (OpenTopoMap)</label>
-              <label class="lp-check"><input type="radio" name="bm" value="osm"> Street Map (OpenStreetMap)</label>
-            </div>
-          </div>
-
-          <div class="lp-sec">
-            <button class="lp-trig" type="button"><span class="lbl">Live Fire &amp; Thermal
-                Overlays</span><span>▾</span></button>
-            <div class="lp-body">
-              <label class="lp-check"><input id="thermal-on" type="checkbox"> NASA GIBS Thermal Anomalies (375m)</label>
-              <p style="margin:6px 0 0;font-size:11.5px;color:#bbf7d0">Overlays latest available satellite thermal
-                hotspot tiles from NASA EOSDIS GIBS.</p>
-            </div>
-          </div>
-
-          <div class="lp-sec">
-            <button class="lp-trig" type="button"><span class="lbl">Region Quick-Jump</span><span>▾</span></button>
-            <div class="lp-body" id="map-jumps">
-              <button class="lp-jump" data-act="top" type="button">Highest-Ranked Hotspot</button>
-              <button class="lp-jump" data-lat="29.39" data-lon="79.45" type="button">Nainital Foothills</button>
-              <button class="lp-jump" data-lat="30.37" data-lon="78.43" type="button">Tehri Garhwal</button>
-              <button class="lp-jump" data-lat="30.15" data-lon="78.77" type="button">Pauri Mid-Slope</button>
-              <button class="lp-jump" data-lat="29.60" data-lon="79.65" type="button">Almora Pine Belt</button>
-              <button class="lp-jump" data-act="reset" type="button">Reset Full Uttarakhand Extent</button>
-            </div>
-          </div>
-
-          <div class="lp-sec closed">
-            <button class="lp-trig" type="button"><span class="lbl">Cutoffs &amp;
-                Methodology</span><span>▾</span></button>
-            <div class="lp-body" style="font-size:12px;color:#dcfce7">
-              <p style="margin:0 0 6px">Low: 0–42 · Moderate: 43–62 · High: 63–80 · Extreme: 81–100</p>
-              <p style="margin:0">2021–2025 spatial susceptibility composite. Not a daily fire forecast.</p>
-            </div>
-          </div>
-        </aside>
-
-        <div class="map-stage">
-          <div class="gis-rail">
-            <button class="gis-btn" id="g-lp-open" title="Toggle Layers Panel" type="button">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polygon points="12 2 2 7 12 12 22 7 12 2" />
-                <polyline points="2 17 12 22 22 17" />
-                <polyline points="2 12 12 17 22 12" />
-              </svg>
-            </button>
-            <button class="gis-btn" id="g-zin" title="Zoom In" type="button"><b>+</b></button>
-            <button class="gis-btn" id="g-zout" title="Zoom Out" type="button"><b>−</b></button>
-            <button class="gis-btn" id="g-fit" title="Full Uttarakhand Extent" type="button">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-              </svg>
-            </button>
-            <button class="gis-btn" id="g-top" title="Jump to Highest Risk" type="button">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="8" x2="12" y2="12" />
-                <line x1="12" y1="16" x2="12.01" y2="16" />
-              </svg>
-            </button>
-            <button class="gis-btn" id="g-insp" title="Toggle Inspector Panel" type="button">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-                <line x1="15" y1="3" x2="15" y2="21" />
-              </svg>
-            </button>
-          </div>
-          <div class="map-pill" id="map-stats">Loading 10,259 locations…</div>
-          <div id="map"></div>
-          <div class="gis-hud">
-            <div class="hud-box" id="hud-coords">Lat, Long: 29.8800, 79.1500</div>
-            <div class="hud-box" id="hud-scale">Scale: 1:1,155,581</div>
-          </div>
-        </div>
-
-        <aside class="inspector" id="inspector" aria-label="Location Inspector">
-          <div class="insp-head">
-            <span>Location Inspector</span>
-            <button class="mast-btn ghost" id="insp-close" type="button"
-              style="height:26px;padding:0 8px;font-size:12px">✕</button>
-          </div>
-          <div class="insp-body" id="detail" aria-live="polite">
-            <p class="small muted">Click any location dot on the map, or use the top search bar, to inspect its
-              susceptibility score, satellite preview, live weather, and SHAP feature attributions.</p>
-          </div>
-        </aside>
-      </div>
-    </section>
-
-    <section id="v-alerts" hidden></section>
-    <section id="v-how" hidden></section>
-    <section id="v-model" hidden></section>
-    <section id="v-about" hidden></section>
-  </main>
-
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script>
-    const API = (new URLSearchParams(location.search).get('api') || '').replace(/\/$/, '');
-    const C = { Low: '#eab308', Moderate: '#f97316', High: '#ea580c', Extreme: '#dc2626' }, BANDS = Object.keys(C);
-    const ICONS = {
-      home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
-      map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>',
-      alerts: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>',
-      how: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
-      model: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
-      about: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
-    };
-    const PAGES = { home: 'Overview', map: 'Geo-Portal Map', alerts: 'Alerts & Dispatch', how: 'How It Works', model: 'Model & Evidence', about: 'Scope & Data' };
-    const $ = id => document.getElementById(id);
-    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-    const pct = (x, d = 0) => (Number(x) * 100).toFixed(d) + '%', f3 = x => Number(x).toFixed(3);
-    const cache = {};
-    const get = p => cache[p] || (cache[p] = fetch(API + p).then(r => { if (!r.ok) throw Error(p + ' returned ' + r.status); return r.json() }).catch(e => { delete cache[p]; throw e }));
-    const table = (head, rows) => `<div class="scroll"><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
-    const list = (a, m) => a.map(x => `<p style="margin:8px 0">${m} ${esc(x)}</p>`).join('');
-    const bars = (rows, max, fmt) => rows.map(([n, v, c]) => `<div class="lol"><span>${esc(n)}</span><div class="trk"><i style="width:${Math.min(100, v / max * 100)}%;background:${c}"></i></div><b>${fmt(v)}</b></div>`).join('');
-    const shapBars = reasons => {
-      const mx = Math.max(0.01, ...reasons.map(r => Math.abs(r.shap)));
-      return reasons.map(r => `<div class="push"><div><b>${esc(r.label)}</b><span>${esc(r.value)}</span></div><div class="axis"><i class="${r.effect}" style="width:${Math.abs(r.shap) / mx * 50}%"></i></div><b style="text-align:right;font-variant-numeric:tabular-nums">${r.shap >= 0 ? '+' : ''}${r.shap.toFixed(2)}</b></div>`).join('');
-    };
-
-    /* ---------------- Web Mercator & Live Imagery / Weather ---------------- */
-    const lon2x = (lon, z) => Math.floor((lon + 180) / 360 * (2 ** z));
-    const lat2y = (lat, z) => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * (2 ** z)) };
-    const esriTile = (lat, lon, z = 13) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${lat2y(lat, z)}/${lon2x(lon, z)}`;
-
-    let liveGibsDate = null;
-    async function getGibsDate() {
-      if (liveGibsDate) return liveGibsDate;
-      try {
-        const w = await fetch('https://api.open-meteo.com/v1/forecast?latitude=30.1&longitude=79.2&current=temperature_2m&timezone=UTC').then(r => r.json());
-        const d = new Date(w.current.time); d.setUTCDate(d.getUTCDate() - 2);
-        liveGibsDate = d.toISOString().slice(0, 10);
-      } catch {
-        const d = new Date(); d.setUTCDate(d.getUTCDate() - 2);
-        liveGibsDate = d.toISOString().slice(0, 10);
-      }
-      return liveGibsDate;
-    }
-
-    const wxCache = {};
-    async function fetchLiveWeather(lat = 30.1, lon = 79.2) {
-      const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
-      if (wxCache[key] && Date.now() - wxCache[key].ts < 300000) return wxCache[key].data;
-      const data = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,dew_point_2m,precipitation,wind_speed_10m&timezone=auto`).then(r => r.json());
-      wxCache[key] = { ts: Date.now(), data };
-      return data;
-    }
-    async function updateWxPill(lat = 30.1, lon = 79.2, label = 'Uttarakhand') {
-      try {
-        const d = await fetchLiveWeather(lat, lon), c = d.current, gap = (c.temperature_2m - c.dew_point_2m).toFixed(1), t = c.time.slice(11, 16);
-        const txt = `<b>LIVE ${esc(label)}:</b> ${c.temperature_2m}°C · ${c.relative_humidity_2m}% RH · ${gap} K dryness · ${c.wind_speed_10m} km/h · ${t}`;
-        $('wx-text').innerHTML = txt + ' (Open-Meteo)';
-        $('mast-wx').textContent = `Uttarakhand ${c.temperature_2m}°C · ${c.relative_humidity_2m}% RH`;
-      } catch {
-        $('wx-text').textContent = `${label} (${lat.toFixed(2)}° N, ${lon.toFixed(2)}° E) · Offline mode`;
-        $('mast-wx').textContent = '10,259 Grid Points';
-      }
-    }
-    $('wx-refresh').onclick = () => { delete wxCache[`${heroCoords.lat.toFixed(2)},${heroCoords.lon.toFixed(2)}`]; updateWxPill(heroCoords.lat, heroCoords.lon, heroCoords.label) };
-
-    const MEDIA_QUERIES = {
-      home: ['Uttarakhand pine forest mountains', 'Garhwal Himalayas forest'],
-      alerts: ['Wildfire forest smoke mountain', 'Forest fire lookout'],
-      how: ['NASA wildfire satellite Earth', 'Himalayan mountain slope forest'],
-      model: ['Meteorological weather station mountain', 'Conifer forest Uttarakhand'],
-      about: ['Nainital Uttarakhand hills', 'Himalayan forest landscape']
-    };
-    const photoCache = {};
-    let heroPhotos = [], heroIdx = 0, heroMode = 'photo', heroSatMap = null, heroSatLayer = null, heroMarker = null, heroUseViirs = false;
-    let heroCoords = { lat: 30.1, lon: 79.2, label: 'Uttarakhand' };
-
-    async function fetchPagePhotos(page) {
-      if (photoCache[page]) return photoCache[page];
-      const queries = MEDIA_QUERIES[page] || MEDIA_QUERIES.home, results = [];
-      for (const q of queries) {
-        if (results.length >= 5) break;
-        try {
-          const u = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q + ' filetype:bitmap')}&gsrlimit=10&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1280&format=json&origin=*`;
-          const d = await fetch(u).then(r => r.json());
-          for (const p of Object.values(d.query?.pages || {})) {
-            const info = p.imageinfo?.[0];
-            if (!info || !/image\/(jpeg|png)/.test(info.mime) || info.width < 800 || info.width <= info.height * 1.12) continue;
-            const meta = info.extmetadata || {};
-            const title = (meta.ObjectName?.value || p.title || '').replace(/^File:/, '').replace(/\.[^.]+$/, '').replace(/<[^>]+>/g, '').slice(0, 90);
-            const artist = (meta.Artist?.value || 'Wikimedia Commons').replace(/<[^>]+>/g, '').trim().slice(0, 50);
-            const lic = (meta.LicenseShortName?.value || 'CC').replace(/<[^>]+>/g, '');
-            if (!results.some(r => r.url === (info.thumburl || info.url)))
-              results.push({ url: info.thumburl || info.url, title: title || 'Uttarakhand Forest Terrain', credit: `${artist} · ${lic} (Wikimedia Commons)` });
-          }
-        } catch { }
-      }
-      if (!results.length) results.push({ url: esriTile(heroCoords.lat, heroCoords.lon, 10), title: `Satellite View · ${heroCoords.label}`, credit: 'Esri World Imagery' });
-      photoCache[page] = results; return results;
-    }
-
-    function showHeroPhoto(idx) {
-      if (!heroPhotos.length) return;
-      heroIdx = (idx + heroPhotos.length) % heroPhotos.length;
-      const item = heroPhotos[heroIdx], img = $('hero-photo');
-      img.classList.add('loading');
-      const probe = new Image();
-      probe.onload = () => { img.src = item.url; img.alt = item.title; img.classList.remove('loading') };
-      probe.onerror = () => { img.src = esriTile(heroCoords.lat, heroCoords.lon, 10); img.classList.remove('loading') };
-      probe.src = item.url;
-      $('cap-title').textContent = item.title;
-      $('cap-sub').textContent = `Live Commons photography · ${item.credit}`;
-      $('photo-idx').textContent = `${heroIdx + 1} / ${heroPhotos.length}`;
-    }
-
-    async function renderHeroSat(lat = heroCoords.lat, lon = heroCoords.lon, zoom = 11, label = heroCoords.label) {
-      heroCoords = { lat, lon, label };
-      if (!heroSatMap) heroSatMap = L.map('hero-sat-map', { zoomControl: true, attributionControl: false }).setView([lat, lon], zoom);
-      else heroSatMap.setView([lat, lon], zoom);
-      if (heroSatLayer) heroSatMap.removeLayer(heroSatLayer);
-      if (heroUseViirs) {
-        const dt = await getGibsDate();
-        heroSatLayer = L.tileLayer(`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/${dt}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`, { maxZoom: 9 }).addTo(heroSatMap);
-        $('cap-title').textContent = `Live NASA VIIRS Satellite (${dt}) · ${label}`;
-        $('cap-sub').textContent = `${lat.toFixed(3)}° N, ${lon.toFixed(3)}° E · NASA EOSDIS GIBS`;
-      } else {
-        heroSatLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 17 }).addTo(heroSatMap);
-        $('cap-title').textContent = `High-Resolution Satellite Imagery · ${label}`;
-        $('cap-sub').textContent = `${lat.toFixed(3)}° N, ${lon.toFixed(3)}° E · Esri World Imagery`;
-      }
-      if (heroMarker) heroSatMap.removeLayer(heroMarker);
-      heroMarker = L.circleMarker([lat, lon], { radius: 8, color: '#fff', weight: 2.5, fillColor: '#ea580c', fillOpacity: .9 }).addTo(heroSatMap);
-      setTimeout(() => heroSatMap.invalidateSize(), 60);
-    }
-
-    function setHeroMode(mode) {
-      heroMode = mode;
-      $('mode-photo').classList.toggle('on', mode === 'photo');
-      $('mode-sat').classList.toggle('on', mode === 'sat');
-      $('hero-sat-wrap').hidden = mode !== 'sat';
-      $('photo-nav').hidden = mode !== 'photo';
-      $('sat-viirs').hidden = mode !== 'sat';
-      if (mode === 'sat') renderHeroSat(); else showHeroPhoto(heroIdx);
-    }
-    $('mode-photo').onclick = () => setHeroMode('photo');
-    $('mode-sat').onclick = () => setHeroMode('sat');
-    $('sat-viirs').onclick = () => { heroUseViirs = !heroUseViirs; $('sat-viirs').classList.toggle('on', heroUseViirs); renderHeroSat(heroCoords.lat, heroCoords.lon, heroUseViirs ? 8 : 12, heroCoords.label) };
-    $('prev-photo').onclick = () => showHeroPhoto(heroIdx - 1);
-    $('next-photo').onclick = () => showHeroPhoto(heroIdx + 1);
-
-    /* ---------------- Geo-Portal Map View (#v-map) ---------------- */
-    let map, layer, baseLayer, thermalLayer, points = [], mapReady, ring;
-    const shown = new Set(BANDS);
-    let minScore = 0;
-
-    async function setBasemap(kind) {
-      if (!map) return;
-      if (baseLayer) map.removeLayer(baseLayer);
-      if (kind === 'esri') baseLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 17, attribution: 'Esri World Imagery' });
-      else if (kind === 'viirs') { const dt = await getGibsDate(); baseLayer = L.tileLayer(`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/${dt}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`, { maxNativeZoom: 9, maxZoom: 14, attribution: `NASA GIBS VIIRS (${dt})` }); }
-      else if (kind === 'topo') baseLayer = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: 'OpenTopoMap' });
-      else baseLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' });
-      baseLayer.addTo(map); baseLayer.bringToBack();
-    }
-
-    async function toggleThermal(on) {
-      if (!map) return;
-      if (thermalLayer) { map.removeLayer(thermalLayer); thermalLayer = null }
-      if (on) {
-        const dt = await getGibsDate();
-        thermalLayer = L.tileLayer(`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_Thermal_Anomalies_375m_All/default/${dt}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png`, { maxNativeZoom: 9, maxZoom: 14, opacity: .9, attribution: 'NASA FIRMS/GIBS' }).addTo(map);
-      }
-    }
-
-    function updateScaleHud() {
-      if (!map) return;
-      const z = map.getZoom(), lat = map.getCenter().lat;
-      const mPerPx = 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z);
-      const scale = Math.round(mPerPx * 3779.5275);
-      $('hud-scale').textContent = `Scale: 1:${scale.toLocaleString()}`;
-    }
-
-    function initMap() {
-      return mapReady || (mapReady = (async () => {
-        map = L.map('map', { preferCanvas: true, zoomControl: false }).setView([29.88, 79.15], 9);
-        await setBasemap('esri');
-        layer = L.layerGroup().addTo(map);
-        map.on('mousemove', e => { $('hud-coords').textContent = `Lat, Long: ${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}` });
-        map.on('zoomend moveend', updateScaleHud);
-        updateScaleHud();
-
-        points = (await get('/risk-map')).points;
-        $('chips').innerHTML = BANDS.map(b => {
-          const cnt = points.filter(p => p.band === b).length;
-          return `<div class="band-row" role="button" tabindex="0" aria-pressed="true" data-band="${b}">
-        <span><i class="dot" style="background:${C[b]}"></i>${b}</span>
-        <span style="font-size:12px;color:#bbf7d0">${cnt.toLocaleString()}</span>
-      </div>`;
-        }).join('');
-        draw();
-      })().catch(e => { mapReady = null; map && map.remove(); map = null; throw e }));
-    }
-
-    function draw() {
-      if (!layer) return;
-      layer.clearLayers();
-      let visible = 0, sum = 0;
-      for (const p of points) {
-        const sc = Math.round(p.prob * 100);
-        if (shown.has(p.band) && sc >= minScore) {
-          visible++; sum += sc;
-          L.circleMarker([p.lat, p.lon], { radius: 4.2, stroke: false, fillColor: C[p.band], fillOpacity: .88 }).on('click', () => select(p.id)).addTo(layer);
-        }
-      }
-      const avg = visible ? (sum / visible).toFixed(1) : '-';
-      $('map-stats').textContent = `${visible.toLocaleString()} / ${points.length.toLocaleString()} visible · Mean score: ${avg}/100`;
-    }
-
-    async function select(id) {
-      $('inspector').classList.remove('collapsed');
-      setTimeout(() => map && map.invalidateSize(), 240);
-      const p = await get('/risk/' + id);
-      ring && ring.remove();
-      ring = L.circleMarker([p.lat, p.lon], { radius: 12, color: '#fff', weight: 3, fillColor: '#143d29', fillOpacity: .25 }).addTo(map);
-      const sc = Math.round(p.prob * 100);
-      $('detail').innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-      <span class="badge" style="background:${C[p.band]};color:${p.band === 'Low' ? '#13261c' : '#fff'}">${p.band} Susceptibility</span>
-      <span class="small muted">Location #${p.id}</span>
-    </div>
-    <div class="sat-thumb">
-      <img src="${esriTile(p.lat, p.lon, 14)}" alt="Satellite imagery of location #${p.id}" onerror="this.style.display='none'">
-      <span>Esri Satellite · ${p.lat.toFixed(4)}° N, ${p.lon.toFixed(4)}° E</span>
-    </div>
-    <div class="insp-score"><b>${sc}</b><span class="muted">/ 100 susceptibility score</span></div>
-    <div id="side-wx" class="small" style="background:var(--forest-50);border:1px solid var(--line);padding:9px 12px;border-radius:10px">Loading live Open-Meteo conditions…</div>
-    <div><b style="display:block;margin-bottom:8px;font-size:13.5px">SHAP Factor Attributions</b>${shapBars(p.reasons)}</div>
-    <div style="background:var(--forest-100);padding:12px;border-radius:10px;border-left:4px solid var(--forest-700)">
-      <b style="color:var(--forest-900);display:block;margin-bottom:3px;font-size:13.5px">Recommended Action</b>
-      <span class="small">${esc(p.action)}</span>
-    </div>
-    <a class="btn sm" href="#how/${p.id}">Trace step-by-step →</a>
-    <small class="muted">Reasons are model attributions, not physical causes.</small>`;
-      try {
-        const wx = await fetchLiveWeather(p.lat, p.lon), c = wx.current;
-        $('side-wx').innerHTML = `<b>Live weather here:</b> ${c.temperature_2m}°C · ${c.relative_humidity_2m}% RH · ${(c.temperature_2m - c.dew_point_2m).toFixed(1)} K dryness · ${c.wind_speed_10m} km/h`;
-      } catch { $('side-wx').textContent = 'Live weather unavailable offline.' }
-    }
-
-    document.querySelectorAll('.lp-trig').forEach(btn => btn.onclick = () => btn.parentElement.classList.toggle('closed'));
-    $('lp-close').onclick = () => { $('layers-panel').classList.add('collapsed'); setTimeout(() => map && map.invalidateSize(), 240) };
-    $('g-lp-open').onclick = () => { $('layers-panel').classList.toggle('collapsed'); setTimeout(() => map && map.invalidateSize(), 240) };
-    $('insp-close').onclick = () => { $('inspector').classList.add('collapsed'); setTimeout(() => map && map.invalidateSize(), 240) };
-    $('g-insp').onclick = () => { $('inspector').classList.toggle('collapsed'); setTimeout(() => map && map.invalidateSize(), 240) };
-    $('g-zin').onclick = () => map && map.zoomIn();
-    $('g-zout').onclick = () => map && map.zoomOut();
-    $('g-fit').onclick = () => map && map.setView([29.88, 79.15], 9);
-    $('g-top').onclick = async () => { if (!points.length) return; const top = points.reduce((a, b) => b.prob > a.prob ? b : a); map.setView([top.lat, top.lon], 13); await select(top.id) };
-    $('chips').onclick = e => { const b = e.target.closest('.band-row'); if (!b) return; const k = b.dataset.band; shown.has(k) ? shown.delete(k) : shown.add(k); b.setAttribute('aria-pressed', shown.has(k)); draw() };
-    $('min-prob').oninput = e => { minScore = Number(e.target.value); $('min-val').textContent = minScore; draw() };
-    document.querySelectorAll('input[name="bm"]').forEach(r => r.onchange = e => setBasemap(e.target.value));
-    $('thermal-on').onchange = e => toggleThermal(e.target.checked);
-    $('map-jumps').onclick = async e => {
-      const b = e.target.closest('button'); if (!b || !map) return;
-      if (b.dataset.act === 'top') $('g-top').click();
-      else if (b.dataset.act === 'reset') $('g-fit').click();
-      else map.setView([Number(b.dataset.lat), Number(b.dataset.lon)], 11);
-    };
-
-    /* Global Search & Reset in Masthead */
-    async function runGlobalSearch(raw) {
-      if (!raw) return;
-      if (location.hash.slice(1).split('/')[0] !== 'map') { location.hash = '#map'; await new Promise(r => setTimeout(r, 250)) }
-      await initMap();
-      if (/^#?\d+$/.test(raw)) {
-        const id = Number(raw.replace('#', ''));
-        const hit = points.find(p => p.id === id);
-        if (hit) { map.setView([hit.lat, hit.lon], 13); await select(hit.id) }
-        else { $('inspector').classList.remove('collapsed'); $('detail').innerHTML = `<p class="small">No location found with ID #${id}.</p>` }
-        return;
-      }
-      const [a, o] = raw.split(/[ ,]+/).filter(Boolean).map(Number);
-      if (isFinite(a) && isFinite(o) && points.length) {
-        const d = p => (p.lat - a) ** 2 + ((p.lon - o) * .87) ** 2;
-        const best = points.reduce((m, p) => d(p) < d(m) ? p : m);
-        if (Math.sqrt(d(best)) <= .06) { map.setView([best.lat, best.lon], 12); await select(best.id) }
-        else { $('inspector').classList.remove('collapsed'); $('detail').innerHTML = '<p class="small">No modelled location within ~6 km of that coordinate.</p>' }
-      }
-    }
-    $('global-search').onsubmit = e => { e.preventDefault(); runGlobalSearch($('gq').value.trim()) };
-    $('g-reset').onclick = () => { $('gq').value = ''; if (map) { map.setView([29.88, 79.15], 9); ring && ring.remove() } };
-
-    /* ---------------- Content Pages ---------------- */
-    const R = {};
-
-    R.home = async el => {
-      const [s, ptsResp, m, v] = await Promise.all([get('/summary'), get('/risk-map'), get('/metrics'), get('/validation')]);
-      const pts = ptsResp.points, b = s.bounds, oof = Object.fromEntries(m.band_validation.oof_xgb.bands.map(x => [x.band, x])), t = v.temporal;
-      const presets = [
-        { name: 'Top Hotspot', fn: () => pts.reduce((a, c) => c.prob > a.prob ? c : a) },
-        { name: 'Nainital', lat: 29.39, lon: 79.45 },
-        { name: 'Tehri', lat: 30.37, lon: 78.43 },
-        { name: 'Pauri', lat: 30.15, lon: 78.77 },
-        { name: 'Almora', lat: 29.60, lon: 79.65 }
-      ];
-      const nearest = (la, lo) => pts.reduce((best, p) => { const d = (p.lat - la) ** 2 + ((p.lon - lo) * .87) ** 2; return d < best.d ? { d, p } : best }, { d: 1e9, p: pts[0] }).p;
-
-      el.innerHTML = `
-  <div class="cols2" style="align-items:center">
-    <div>
-      <span class="pill" style="margin-bottom:10px">Uttarakhand · 10,259 Grid Points · 2021–2025</span>
-      <h1>See where the forest is most likely to burn.</h1>
-      <p class="lead">Fires spread fast while patrol teams are limited. WildGuard AI combines 130,176 satellite fire detections with terrain, vegetation moisture, and climate data so forest crews know where to look first.</p>
-      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">
-        <a class="btn" href="#map">Launch Geo-Portal Map →</a>
-        <a class="btn sec" href="#how">Trace a Location</a>
-        <a class="btn sec" href="#alerts">Priority Alerts</a>
-      </div>
-    </div>
-    <div class="card" style="padding:16px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap">
-        <b style="font-size:15px">Interactive Uttarakhand Preview</b>
-        <span class="small muted">Click any area on map to inspect</span>
-      </div>
-      <canvas id="mini" width="640" height="350" style="width:100%;border-radius:10px;background:#eaf2ec;cursor:crosshair;display:block;border:1px solid var(--line2)" aria-label="Interactive map preview" role="img"></canvas>
-      <div id="mini-info" style="margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--forest-50);border:1px solid var(--line2);font-size:13.5px">
-        Click anywhere on the preview — or choose a district below — to inspect live score &amp; drivers.
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px" id="home-presets">
-        ${presets.map((p, i) => `<button class="btn sec sm" data-pi="${i}" type="button">${p.name}</button>`).join('')}
-      </div>
-    </div>
-  </div>
-
-  <h2>Susceptibility Distribution Across ${s.total_points.toLocaleString()} Grid Cells</h2>
-  <p class="small muted" style="margin-top:-6px">Click any susceptibility band card to isolate it on the preview map and inspect out-of-fold validation lift.</p>
-  <div class="grid4" id="home-bands">
-    ${BANDS.map(k => {
-        const bv = oof[k];
-        return `<div class="count-card" data-band="${k}" style="border-top-color:${C[k]}">
-        <small class="muted">${k} Susceptibility</small>
-        <b>${s.band_counts[k].toLocaleString()}</b>
-        <small class="muted">${(s.band_counts[k] / s.total_points * 100).toFixed(1)}% of grid · ${pct(bv.high_fire_rate)} high-fire (${bv.lift.toFixed(2)}× lift)</small>
-      </div>`;
-      }).join('')}
-  </div>
-
-  <h2>How the Pipeline Works</h2>
-  <div class="flow-steps" id="flow-tabs">
-    <button class="flow-btn on" data-f="0" type="button"><b>1. Observe</b><small>Satellite, weather &amp; terrain</small></button>
-    <button class="flow-btn" data-f="1" type="button"><b>2. Score</b><small>XGBoost susceptibility ranking</small></button>
-    <button class="flow-btn" data-f="2" type="button"><b>3. Explain</b><small>SHAP factor attributions</small></button>
-    <button class="flow-btn" data-f="3" type="button"><b>4. Act</b><small>Band-based patrol tiers</small></button>
-  </div>
-  <div class="card" id="flow-detail"></div>
-
-  <div class="cols2" style="margin-top:24px">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-        <div>
-          <h3 style="margin:0">Historical Fire Seasonality (2021–2025)</h3>
-          <span class="small muted">${t.n_clean_detections.toLocaleString()} FIRMS detections · ${pct(t.share_mar_to_may)} in Mar–May</span>
-        </div>
-        <div class="hero-ctrl">
-          <button class="btn sm" id="btn-mo" type="button">By Month</button>
-          <button class="btn sec sm" id="btn-yr" type="button">By Year</button>
-        </div>
-      </div>
-      <div class="vchart" id="season-chart"></div>
-      <p class="small muted" id="season-hover" style="margin:10px 0 0">Hover or tap any bar for exact detection counts.</p>
-    </div>
-    <div class="card">
-      <h3>What This Geo-Portal Is — And Isn’t</h3>
-      <p class="small" style="margin:10px 0"><b>Supported:</b> Spatial susceptibility ranking from a 2021–2025 composite, validated with 5-fold weather-cell GroupKFold cross-validation (ROC-AUC 0.725 XGBoost / 0.738 Random Forest).</p>
-      <p class="small" style="margin:10px 0"><b>Not Supported:</b> Daily fire forecasting or calibrated ignition probabilities. Scores rank long-term terrain &amp; climate conditions linked to dense historical fire clusters (22+ detections within 1 km).</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
-        <a class="btn sm" href="#model">Inspect Model Evidence →</a>
-        <a class="btn sec sm" href="#about">Read Scope &amp; Limitations</a>
-      </div>
-    </div>
-  </div>`;
-
-      let filterBand = null, selectedMini = null;
-      const kScale = Math.min(620 / ((b.east - b.west) * .87), 330 / (b.north - b.south));
-      const toXY = p => [10 + (p.lon - b.west) * .87 * kScale, 10 + (b.north - p.lat) * kScale];
-      function drawMini() {
-        const ctx = $('mini').getContext('2d'); ctx.clearRect(0, 0, 640, 350);
-        for (const p of pts) {
-          ctx.globalAlpha = (filterBand && p.band !== filterBand) ? .12 : .9;
-          ctx.fillStyle = C[p.band]; const [x, y] = toXY(p);
-          ctx.beginPath(); ctx.arc(x, y, 2.7, 0, 7); ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-        if (selectedMini) { const [x, y] = toXY(selectedMini); ctx.strokeStyle = '#133825'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.stroke() }
-      }
-      drawMini();
-
-      async function inspectMini(p) {
-        selectedMini = p; drawMini();
-        $('mini-info').textContent = 'Loading location #' + p.id + '…';
-        const full = await get('/risk/' + p.id);
-        $('mini-info').innerHTML = `<b>#${full.id} · ${full.band} (${Math.round(full.prob * 100)}/100)</b> at ${full.lat.toFixed(3)}° N, ${full.lon.toFixed(3)}° E · Main driver: <b>${esc(full.reasons[0]?.label)}</b> (${esc(full.reasons[0]?.value)}) · <a href="#map/${full.id}" style="color:var(--forest-700)"><b>Open in Geo-Portal →</b></a>`;
-      }
-      $('mini').onclick = e => {
-        const r = e.target.getBoundingClientRect(), cx = (e.clientX - r.left) / r.width * 640, cy = (e.clientY - r.top) / r.height * 350;
-        inspectMini(nearest(b.north - (cy - 10) / kScale, b.west + (cx - 10) / (.87 * kScale)));
-      };
-      $('home-presets').onclick = e => {
-        const btn = e.target.closest('button'); if (!btn) return;
-        const pr = presets[Number(btn.dataset.pi)], p = pr.fn ? pr.fn() : nearest(pr.lat, pr.lon);
-        inspectMini(p); updateWxPill(p.lat, p.lon, pr.name);
-        if (heroMode === 'sat') renderHeroSat(p.lat, p.lon, 12, pr.name);
-      };
-      $('home-bands').onclick = e => {
-        const card = e.target.closest('.count-card'); if (!card) return;
-        const bd = card.dataset.band; filterBand = filterBand === bd ? null : bd;
-        document.querySelectorAll('.count-card').forEach(c => c.classList.toggle('active', c.dataset.band === filterBand));
-        drawMini();
-      };
-
-      const flowCopy = [
-        { t: 'Stage 1 — Join 5 public Earth-observation & terrain layers', b: 'Every ~1 km cell combines NASA FIRMS active fire detections (2021–2025), optical & thermal indices (NDVI, NDMI, LST), Copernicus ERA5 weather across 26 regional cells, USGS SRTM elevation/slope/aspect, and ESA WorldCover classes.', link: 'how', cta: 'Explore Data Layers →' },
-        { t: 'Stage 2 — Rank susceptibility with XGBoost', b: 'Trained with 5-fold GroupKFold split by weather cell so nearby weather conditions cannot leak across folds. Locations with 22+ detections within 1 km define the high-fire class. Extreme-band locations achieve 2.14× lift over baseline.', link: 'model', cta: 'Compare 3 Models →' },
-        { t: 'Stage 3 — Explain every score with SHAP attributions', b: 'For every single location (#0–10,258), TreeSHAP calculates how vegetation moisture, air dryness, slope, elevation, and land cover push the score above or below baseline.', link: 'how', cta: 'See SHAP Waterfall →' },
-        { t: 'Stage 4 — Translate bands into patrol actions', b: 'Scores map to Low, Moderate, High, and Extreme bands with concrete operational actions — from routine monitoring up to crew pre-positioning and forest-office alerts.', link: 'alerts', cta: 'View Top Alerts →' }
-      ];
-      const setFlow = i => {
-        document.querySelectorAll('#flow-tabs .flow-btn').forEach((b, idx) => b.classList.toggle('on', idx === i));
-        const fc = flowCopy[i];
-        $('flow-detail').innerHTML = `<h3>${fc.t}</h3><p class="small muted" style="margin:6px 0 12px">${fc.b}</p><a class="btn sm" href="#${fc.link}">${fc.cta}</a>`;
-      };
-      $('flow-tabs').onclick = e => { const b = e.target.closest('button'); if (b) setFlow(Number(b.dataset.f)) };
-      setFlow(0);
-
-      const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      function drawSeason(kind) {
-        $('btn-mo').className = kind === 'mo' ? 'btn sm' : 'btn sec sm';
-        $('btn-yr').className = kind === 'yr' ? 'btn sm' : 'btn sec sm';
-        const items = kind === 'mo'
-          ? MONTHS.map((m, i) => ({ lbl: m, val: t.detections_per_month[String(i + 1)], col: (i >= 2 && i <= 4) ? C.Extreme : '#3ca068' }))
-          : Object.entries(t.detections_per_year).map(([y, val]) => ({ lbl: y, val, col: val > 30000 ? C.High : '#2c8053' }));
-        const mx = Math.max(...items.map(x => x.val));
-        $('season-chart').innerHTML = items.map(x => `<div class="vbar" data-lbl="${x.lbl}" data-val="${x.val.toLocaleString()}">
-      <span class="val">${x.val >= 1000 ? (x.val / 1000).toFixed(1) + 'k' : x.val}</span>
-      <div class="col" style="height:${Math.max(4, x.val / mx * 128)}px;background:${x.col}"></div>
-      <span class="lbl">${x.lbl}</span>
-    </div>`).join('');
-      }
-      drawSeason('mo');
-      $('btn-mo').onclick = () => drawSeason('mo'); $('btn-yr').onclick = () => drawSeason('yr');
-      $('season-chart').onmouseover = e => { const b = e.target.closest('.vbar'); if (b) $('season-hover').innerHTML = `<b>${b.dataset.lbl}:</b> ${b.dataset.val} cleaned FIRMS fire detections` };
-    };
-
-    R.alerts = async el => {
-      const [s, d] = await Promise.all([get('/summary'), get('/alerts?limit=500')]);
-      const allAlerts = d.alerts, drivers = [...new Set(allAlerts.map(a => a.top_reason?.label).filter(Boolean))].sort();
-      let state = { band: '', driver: '', min: 0, q: '', sort: 'desc', limit: 50, expanded: null };
-
-      el.innerHTML = `
-  <h1>Priority Alerts &amp; Patrol Dispatch</h1>
-  <p class="lead">Ranked locations in the <b>High</b> and <b>Extreme</b> susceptibility bands (${d.total.toLocaleString()} total). Click any row to inspect all three SHAP drivers, satellite preview, and live weather.</p>
-
-  <div class="grid4" style="margin-bottom:18px">
-    <div class="fact" style="border-left-color:var(--ext)"><small class="muted">Extreme Band</small><b style="color:var(--ext)">${s.band_counts.Extreme.toLocaleString()}</b><span class="small muted">Pre-position crews</span></div>
-    <div class="fact" style="border-left-color:var(--high)"><small class="muted">High Band</small><b style="color:var(--high)">${s.band_counts.High.toLocaleString()}</b><span class="small muted">Increase patrol frequency</span></div>
-    <div class="fact"><small class="muted">Top Priority Score</small><b>${Math.round(allAlerts[0].prob * 100)}<small style="font-size:15px">/100</small></b><span class="small muted">Location #${allAlerts[0].id}</span></div>
-    <div class="fact"><small class="muted">High-Fire Label</small><b>22+</b><span class="small muted">Detections within 1 km</span></div>
-  </div>
-
-  <div class="card soft" style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
-    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-      <select id="al-band" aria-label="Filter by band"><option value="">High &amp; Extreme</option><option value="Extreme">Extreme only</option><option value="High">High only</option></select>
-      <select id="al-drv" aria-label="Filter by main driver"><option value="">All top drivers</option>${drivers.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select>
-      <select id="al-lim" aria-label="Rows shown">${[25, 50, 100, 250, 500].map(n => `<option value="${n}" ${n === 50 ? 'selected' : ''}>Top ${n}</option>`).join('')}</select>
-      <input id="al-q" placeholder="Filter ID (#36)" style="width:130px">
-      <label class="small">Min score <b id="al-min-lbl">0</b> <input id="al-min" type="range" min="0" max="95" value="0" style="min-height:auto;padding:0;width:100px;vertical-align:middle;accent-color:var(--forest-600)"></label>
-    </div>
-    <div style="display:flex;gap:8px;align-items:center">
-      <button class="btn sec sm" id="al-sort" type="button">Score: High → Low</button>
-      <button class="btn sm" id="al-csv" type="button">Export CSV</button>
-    </div>
-  </div>
-  <p class="small muted" id="al-count"></p>
-  <div class="card" style="padding:8px 14px"><div class="scroll" id="al-table"></div></div>
-
-  <h2>Pre-Dispatch Field Checklist</h2>
-  <p class="small muted" id="chk-prog">0 of 3 field checks completed for this session</p>
-  <div class="grid3" id="al-checks">
-    <label class="check-item"><input type="checkbox"><div><b>1. Verify live weather &amp; active reports</b><div class="small muted">Check wind speed, humidity, and active FIRMS alerts before dispatching. This ranking is a 2021–2025 composite.</div></div></label>
-    <label class="check-item"><input type="checkbox"><div><b>2. Confirm track access &amp; water sources</b><div class="small muted">Review road clearance, ridge trails, nearest village contact, and water points around target coordinates.</div></div></label>
-    <label class="check-item"><input type="checkbox"><div><b>3. Log ground-truth observations</b><div class="small muted">Record fuel dryness, pine-needle litter load, and human activity to validate susceptibility scores in the field.</div></div></label>
-  </div>`;
-
-      function filtered() {
-        let rows = allAlerts.filter(a => {
-          const sc = Math.round(a.prob * 100);
-          if (state.band && a.band !== state.band) return false;
-          if (state.driver && a.top_reason?.label !== state.driver) return false;
-          if (sc < state.min) return false;
-          if (state.q && !String(a.id).includes(state.q.replace('#', ''))) return false;
-          return true;
-        });
-        return [...rows].sort((a, b) => state.sort === 'desc' ? b.prob - a.prob : a.prob - b.prob).slice(0, state.limit);
-      }
-
-      function renderTable() {
-        const rows = filtered();
-        $('al-count').textContent = `Showing ${rows.length} of top ${allAlerts.length} priority locations`;
-        $('al-table').innerHTML = `<table>
-      <tr><th>Score</th><th>Location</th><th>Coordinates</th><th>Main Driver</th><th>Suggested Action</th><th></th></tr>
-      ${rows.map(a => {
-          const sc = Math.round(a.prob * 100), isExp = state.expanded === a.id;
-          return `<tr class="clickable ${isExp ? 'expanded' : ''}" data-id="${a.id}">
-          <td><span class="ring" style="border-color:${C[a.band]}">${sc}</span></td>
-          <td><b>#${a.id}</b><br><span class="small muted">${a.band}</span></td>
-          <td class="small">${a.lat.toFixed(4)}° N<br>${a.lon.toFixed(4)}° E</td>
-          <td>${a.top_reason ? `<b>${esc(a.top_reason.label)}</b><br><span class="small muted">${esc(a.top_reason.value)}</span>` : '-'}</td>
-          <td class="small">${esc(a.action)}</td>
-          <td style="white-space:nowrap"><a class="btn sec sm" href="#map/${a.id}" onclick="event.stopPropagation()">Geo-Portal →</a></td>
-        </tr>${isExp ? `<tr class="expanded"><td colspan="6" id="exp-${a.id}" style="padding:16px">Loading full breakdown…</td></tr>` : ''}`;
-        }).join('')}
-    </table>`;
-        if (state.expanded != null) {
-          get('/risk/' + state.expanded).then(async pt => {
-            const box = $('exp-' + pt.id); if (!box) return;
-            box.innerHTML = `<div class="cols">
-          <div><b>All 3 SHAP factors for Location #${pt.id}</b><div style="margin-top:10px">${shapBars(pt.reasons)}</div></div>
-          <div>
-            <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
-              <img src="${esriTile(pt.lat, pt.lon, 13)}" alt="Satellite preview" style="width:96px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line)" onerror="this.style.display='none'">
-              <div class="small"><b>Live weather check:</b><div id="exp-wx-${pt.id}" class="muted">Fetching Open-Meteo…</div></div>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <a class="btn sm" href="#map/${pt.id}">Open in Geo-Portal →</a>
-              <a class="btn sec sm" href="#how/${pt.id}">Trace Step-by-Step →</a>
-            </div>
-          </div>
-        </div>`;
-            try {
-              const wx = await fetchLiveWeather(pt.lat, pt.lon), c = wx.current, wxEl = $('exp-wx-' + pt.id);
-              if (wxEl) wxEl.textContent = `${c.temperature_2m}°C · ${c.relative_humidity_2m}% RH · ${(c.temperature_2m - c.dew_point_2m).toFixed(1)} K dryness · ${c.wind_speed_10m} km/h wind`;
-            } catch { }
-          });
-        }
-      }
-      renderTable();
-      $('al-band').onchange = e => { state.band = e.target.value; renderTable() };
-      $('al-drv').onchange = e => { state.driver = e.target.value; renderTable() };
-      $('al-lim').onchange = e => { state.limit = Number(e.target.value); renderTable() };
-      $('al-q').oninput = e => { state.q = e.target.value.trim(); renderTable() };
-      $('al-min').oninput = e => { state.min = Number(e.target.value); $('al-min-lbl').textContent = state.min; renderTable() };
-      $('al-sort').onclick = () => { state.sort = state.sort === 'desc' ? 'asc' : 'desc'; $('al-sort').textContent = state.sort === 'desc' ? 'Score: High → Low' : 'Score: Low → High'; renderTable() };
-      $('al-table').onclick = e => { const tr = e.target.closest('tr[data-id]'); if (!tr) return; const id = Number(tr.dataset.id); state.expanded = state.expanded === id ? null : id; renderTable() };
-      $('al-csv').onclick = () => {
-        const rows = filtered(), csv = ['id,band,score,lat,lon,top_driver,top_value,action', ...rows.map(a => [a.id, a.band, Math.round(a.prob * 100), a.lat, a.lon, `"${(a.top_reason?.label || '').replace(/"/g, '""')}"`, `"${(a.top_reason?.value || '').replace(/"/g, '""')}"`, `"${a.action.replace(/"/g, '""')}"`].join(','))].join('\n');
-        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-        Object.assign(document.createElement('a'), { href: url, download: 'wildguard_alerts.csv' }).click(); URL.revokeObjectURL(url);
-      };
-      $('al-checks').onchange = () => {
-        const boxes = [...document.querySelectorAll('#al-checks input')];
-        boxes.forEach(b => b.closest('.check-item').classList.toggle('done', b.checked));
-        $('chk-prog').textContent = `${boxes.filter(b => b.checked).length} of ${boxes.length} field checks completed for this session`;
-      };
-    };
-
-    R.how = async (el, targetId = null) => {
-      const [s, ptsResp, v, sg] = await Promise.all([get('/summary'), get('/risk-map'), get('/validation'), get('/shap-global')]);
-      const pts = ptsResp.points, cut = [0, ...s.band_cutoffs_prob, 1];
-      const pickBand = b => pts.find(p => p.band === b) || pts[0];
-      const topPt = pts.reduce((a, b) => b.prob > a.prob ? b : a);
-      let curId = targetId != null ? Number(targetId) : topPt.id;
-      if (!pts.some(p => p.id === curId)) curId = topPt.id;
-      const elevBins = v.baseline_diagnosis.by_elevation; let activeElev = 3;
-
-      async function renderTrace(id) {
-        const x = await get('/risk/' + id), score = Math.round(x.prob * 100), rank = pts.filter(p => p.prob > x.prob).length + 1, pctRank = (100 - (rank / pts.length * 100)).toFixed(1);
-        updateWxPill(x.lat, x.lon, `Location #${x.id}`);
-        if (heroMode === 'sat') renderHeroSat(x.lat, x.lon, 13, `Location #${x.id} (${x.band})`);
-        const step = (n, t, lead, body) => `<section class="step"><div class="node">${n}</div><div><h2>${t}</h2><p class="lead">${lead}</p></div><div class="card">${body}</div></section>`;
-        const rows = a => `<dl>${a.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('')}</dl>`;
-
-        el.innerHTML = `
-    <div>
-      <h1>One location,<br>followed from satellite to patrol</h1>
-      <p class="lead">Trace any of the ${s.total_points.toLocaleString()} Uttarakhand locations through all four stages. Switch presets or enter an ID to watch the satellite tile, score, SHAP explanation, and patrol protocol update live.</p>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px">
-        <button class="btn sm ${x.id === topPt.id ? '' : 'sec'}" data-pick="${topPt.id}" type="button">Extreme (#${topPt.id})</button>
-        <button class="btn sm ${x.band === 'High' && x.id !== topPt.id ? '' : 'sec'}" data-pick="${pickBand('High').id}" type="button">High Sample</button>
-        <button class="btn sm ${x.band === 'Moderate' ? '' : 'sec'}" data-pick="${pickBand('Moderate').id}" type="button">Moderate Sample</button>
-        <button class="btn sm ${x.band === 'Low' ? '' : 'sec'}" data-pick="${pickBand('Low').id}" type="button">Low Sample</button>
-        <button class="btn sec sm" id="how-rand" type="button">Random Location</button>
-        <form id="how-form" style="display:inline-flex;gap:6px">
-          <input id="how-id" type="number" min="0" max="${pts.length - 1}" placeholder="ID #0–${pts.length - 1}" style="width:135px;min-height:34px;font-size:13.5px">
-          <button class="btn sm" type="submit">Trace</button>
-        </form>
-      </div>
-    </div>
-
-    <div class="trail">
-      ${step(1, 'Observe', `Public satellite, weather and terrain records (2021–2025) are joined at #${x.id} (${x.lat.toFixed(4)}° N, ${x.lon.toFixed(4)}° E).`,
-          `<div style="display:flex;gap:14px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
-          <img src="${esriTile(x.lat, x.lon, 13)}" alt="Live satellite tile for #${x.id}" style="width:148px;height:100px;object-fit:cover;border-radius:12px;border:1px solid var(--line)" onerror="this.style.display='none'">
-          <div class="small"><b>Location #${x.id}</b> · ${x.lat.toFixed(4)}° N, ${x.lon.toFixed(4)}° E<div class="muted" id="how-wx">Loading live conditions…</div></div>
-        </div>`+
-          rows([['NASA FIRMS', '130,176 cleaned MODIS + VIIRS detections (2021–2025) define the 1 km label'], ['Optical & Thermal', 'NDVI (greenness), NDMI (moisture), LST (surface temperature)'], ['Copernicus ERA5', 'Air temperature, dewpoint dryness gap, and rainfall across 26 regional cells'], ['USGS SRTM', 'Elevation (m), slope steepness (°), and slope aspect (°)'], ['ESA WorldCover', 'Land cover class (tree cover, cropland, grassland, built-up, water)']]))}
-      ${step(2, 'Score', 'XGBoost ranks how strongly conditions resemble historical high-fire clusters (22+ detections within 1 km).',
-            `<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:12px">
-          <div class="hero-num">${score}<small> / 100</small></div>
-          <div class="small muted">Rank <b>#${rank.toLocaleString()}</b> of ${pts.length.toLocaleString()} (${pctRank}th percentile)</div>
-        </div>
-        <div class="gauge">${BANDS.map((b, i) => `<span style="flex:${cut[i + 1] - cut[i]};background:${C[b]}"></span>`).join('')}<i style="left:${score}%"></i></div>
-        <div class="ticks">${BANDS.map((b, i) => `<span style="flex:${cut[i + 1] - cut[i]}">${b} (${Math.round(cut[i] * 100)}–${Math.round(cut[i + 1] * 100)})</span>`).join('')}</div>
-        <p class="small muted" style="margin:14px 0 0">This score ranks places by long-term susceptibility — it is <b>not</b> a daily fire probability.</p>`)}
-      ${step(3, 'Explain', 'TreeSHAP decomposes this exact score into positive (red) and negative (green) feature pushes.',
-              `${shapBars(x.reasons)}
-        <div class="ticks" style="margin-top:8px"><span style="flex:1">← lowers susceptibility</span><span style="flex:1;text-align:right">raises susceptibility →</span></div>
-        <p class="small muted" style="margin:12px 0 0">Globally across Uttarakhand, the top three drivers by mean |SHAP| are <b>${esc(sg.features[0].label)}</b>, <b>${esc(sg.features[1].label)}</b>, and <b>${esc(sg.features[2].label)}</b>.</p>`)}
-      ${step(4, 'Act', `Location #${x.id} falls in the <b>${x.band}</b> band, triggering the corresponding patrol tier.`,
-                rows([...BANDS].reverse().map(b => [`<i class="dot" style="background:${C[b]}"></i>${b}`, b === x.band ? `<b>${esc(s.actions[b])}</b>` : `<span class="muted">${esc(s.actions[b])}</span>`])) +
-                `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><a class="btn sm" href="#map/${x.id}">Open #${x.id} in Geo-Portal →</a><a class="btn sec sm" href="#alerts">Priority Alerts</a></div>`)}
-    </div>
-
-    <h2>Why Elevation &amp; Terrain Matter in Uttarakhand</h2>
-    <p class="small muted">Click an elevation band below (10,259-point dataset) to see why mid-elevation pine slopes (1,000–2,000 m) experience higher fire rates than warmer lowland valleys.</p>
-    <div class="card">
-      <div class="hero-ctrl" id="elev-pills" style="margin-bottom:14px">
-        ${elevBins.map((eb, i) => `<button class="btn sm ${i === activeElev ? '' : 'sec'}" data-ei="${i}" type="button">${esc(eb.elev_bin)} m</button>`).join('')}
-      </div>
-      <div id="elev-detail"></div>
-    </div>`;
-
-        const drawElev = idx => {
-          activeElev = idx; document.querySelectorAll('#elev-pills button').forEach((b, i) => b.className = `btn sm ${i === idx ? '' : 'sec'}`);
-          const eb = elevBins[idx];
-          $('elev-detail').innerHTML = `<div class="grid4">
-        <div><small class="muted">Locations</small><b style="display:block;font-size:26px">${eb.n.toLocaleString()}</b></div>
-        <div><small class="muted">High-fire rate</small><b style="display:block;font-size:26px;color:var(--ext)">${pct(eb.high_fire_rate, 1)}</b></div>
-        <div><small class="muted">Mean fire detections</small><b style="display:block;font-size:26px">${eb.mean_fires.toFixed(1)}</b></div>
-        <div><small class="muted">Mean LST / Air Temp</small><b style="display:block;font-size:26px">${eb.lst.toFixed(1)}° / ${eb.w_temp.toFixed(1)}°C</b></div>
-      </div>
-      <p class="small muted" style="margin:12px 0 0">Average NDVI: <b>${eb.ndvi.toFixed(3)}</b> · Average NDMI: <b>${eb.ndmi.toFixed(3)}</b>. Hot lowlands (0–500 m, ${elevBins[0].lst.toFixed(1)}°C) have only ${pct(elevBins[0].high_fire_rate, 1)} high-fire rate, while 1,500–2,000 m reaches ${pct(elevBins[3].high_fire_rate, 1)}.</p>`;
-        };
-        drawElev(activeElev);
-        $('elev-pills').onclick = e => { const b = e.target.closest('button'); if (b) drawElev(Number(b.dataset.ei)) };
-        el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => renderTrace(Number(b.dataset.pick)));
-        $('how-rand').onclick = () => renderTrace(pts[Math.floor(Math.random() * pts.length)].id);
-        $('how-form').onsubmit = e => { e.preventDefault(); const val = Number($('how-id').value); if (isFinite(val)) renderTrace(Math.max(0, Math.min(pts.length - 1, val))) };
-        try { const wx = await fetchLiveWeather(x.lat, x.lon), c = wx.current, hw = $('how-wx'); if (hw) hw.textContent = `Live now: ${c.temperature_2m}°C, ${c.relative_humidity_2m}% RH, ${c.wind_speed_10m} km/h wind` } catch { }
-      }
-      await renderTrace(curId);
-    };
-
-    R.model = async (el, tab = 'Performance') => {
-      const [m, v, s] = await Promise.all([get('/metrics?include_curves=true'), get('/validation'), get('/shap-global')]);
-      const col = { rf: '#2c8053', xgb: '#f59e0b', logreg: '#133825', formula: '#9ca3af' }, bv = m.band_validation;
-      const rate = o => bars(o.bands.map(b => [b.band, b.high_fire_rate, C[b.band]]), 1, x => pct(x, 1));
-
-      const renderTab = () => {
-        const T = {
-          Performance: () => `
-        <div class="card" style="margin-bottom:20px">
-          <h3>Out-of-fold model comparison (5-fold spatial GroupKFold)</h3>
-          ${table(['Model', 'ROC-AUC', 'PR-AUC', 'Precision', 'Recall', 'F1', 'Accuracy', 'Fold Mean ± SD'],
-            m.models.map(x => [`<i class="dot" style="background:${col[x.key]}"></i><b>${esc(x.name)}</b>`, f3(x.auc), f3(x.pr_auc), f3(x.precision), f3(x.recall), f3(x.f1), f3(x.accuracy), `${f3(x.auc_fold_mean)} ± ${f3(x.auc_fold_std)}`]))}
-        </div>
-        <div class="cols2">
-          <div class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
-              <h3 style="margin:0">Interactive ROC Curves</h3>
-              <span class="small muted" id="roc-readout">Hover curve to inspect FPR / TPR</span>
-            </div>
-            <svg id="roc-svg" viewBox="0 0 340 330" width="100%" style="max-width:460px;display:block">
-              <path d="M30 295H320M30 295V15" stroke="#cfe0d5" fill="none"/>
-              <path d="M30 295L320 15" stroke="#cfe0d5" stroke-dasharray="5 5" fill="none"/>
-              <text x="175" y="320" font-size="11" text-anchor="middle">False Positive Rate</text>
-              <text x="12" y="155" font-size="11" text-anchor="middle" transform="rotate(-90 12 155)">True Positive Rate</text>
-              ${m.models.map(x => `<polyline fill="none" stroke="${col[x.key]}" stroke-width="3" points="${x.roc_curve.fpr.map((p, i) => `${30 + 290 * p},${295 - 280 * x.roc_curve.tpr[i]}`).join(' ')}"/>`).join('')}
-              <polyline fill="none" stroke="#9ca3af" stroke-width="2" stroke-dasharray="4 4" points="${m.baseline_formula.roc_curve.fpr.map((p, i) => `${30 + 290 * p},${295 - 280 * m.baseline_formula.roc_curve.tpr[i]}`).join(' ')}"/>
-            </svg>
-            <div class="hero-ctrl" style="margin-top:8px">
-              ${m.models.map(x => `<span class="small"><i class="dot" style="background:${col[x.key]}"></i>${esc(x.name)} (${f3(x.auc)})</span>`).join('')}
-              <span class="small muted"><i class="dot" style="background:#9ca3af"></i>Old formula (${f3(m.baseline_formula.auc)})</span>
-            </div>
-          </div>
-          <div class="card">
-            <h3>Confusion matrices (threshold 0.50)</h3>
-            <p class="small muted">Evaluated across all ${m.meta.n_locations.toLocaleString()} out-of-fold predictions (${m.meta.n_positive.toLocaleString()} positives).</p>
-            ${m.models.map(x => `<div style="margin-top:12px"><b>${esc(x.name)}</b>` + table(['', 'Predicted Not High', 'Predicted High'], [['Actually Not High', x.confusion.tn.toLocaleString(), x.confusion.fp.toLocaleString()], ['Actually High', x.confusion.fn.toLocaleString(), x.confusion.tp.toLocaleString()]]) + '</div>').join('')}
-          </div>
-        </div>`,
-          Validation: () => `
-        <div class="cols2">
-          <div class="card"><h3>High-fire rate by band (Out-of-fold XGBoost)</h3>${rate(bv.oof_xgb)}${table(['Band', 'Points', 'High-fire rate', 'Mean fires', 'Lift'], bv.oof_xgb.bands.map(b => [b.band, b.points.toLocaleString(), pct(b.high_fire_rate, 1), b.mean_fire_count.toFixed(1), b.lift.toFixed(2) + '×']))}</div>
-          <div class="card"><h3>Map bands (In-sample reference only)</h3>${rate(bv.map_insample)}<p class="small muted" style="margin-top:10px">${esc(bv.map_insample.note)}</p>
-            <h3 style="margin-top:20px">Buffered spatial AUC check</h3>
-            ${table(['Min dist', 'Points', 'High-fire', 'RF AUC', 'XGB AUC', 'Interpretable'], v.spatial_cv.buffered_auc.map(b => [b.min_dist_km + ' km', b.n_points.toLocaleString(), pct(b.positive_rate, 1), f3(b.auc_rf), f3(b.auc_xgb), b.interpretable ? 'Yes' : 'No (<500 pts)']))}
-          </div>
-        </div>
-        <div class="card" style="margin-top:20px"><h3>Pairwise bootstrap comparisons (95% CI)</h3>
-          ${table(['Comparison', 'Metric', 'Mean diff', '95% CI', 'P(first better)', 'CI excludes 0'], v.model_comparison_bootstrap.comparisons.map(c => [`<b>${c.first.toUpperCase()}</b> vs ${c.second.toUpperCase()}`, c.metric, (c.mean_diff >= 0 ? '+' : '') + f3(c.mean_diff), `[${f3(c.ci95_low)}, ${f3(c.ci95_high)}]`, pct(c.p_first_better, 1), c.ci_includes_zero ? '<span class="muted">No</span>' : '<b style="color:var(--forest-700)">Yes ✓</b>']))}
-        </div>`,
-          Explanations: () => `
-        <div class="cols2">
-          <div class="card"><h3>Global feature importance (Mean |SHAP|)</h3><p class="small muted">Average push magnitude on XGBoost log-odds across 10,259 locations.</p>${bars(s.features.map(x => [x.label, x.mean_abs_shap, '#f59e0b']), Math.max(...s.features.map(x => x.mean_abs_shap)), f3)}</div>
-          <div class="card"><h3>Single-feature raw ROC-AUC</h3><p class="small muted">Individual separation power before tree interactions.</p>${bars([...v.baseline_diagnosis.raw_feature_auc].reverse().map(x => [x.feature, x.auc, x.auc >= 0.55 ? '#2c8053' : '#ea580c']), 0.7, f3)}</div>
-        </div>
-        <div class="card soft" style="margin-top:20px"><h3>Interpretation caveats</h3>${list(s.caveats, '–')}</div>`,
-          'Spatial & Temporal': () => `
-        <div class="cols2">
-          <div class="card"><h3>5-Fold Weather-Cell GroupKFold</h3><p class="small muted">${esc(v.spatial_cv.cv)} · ${v.spatial_cv.n_weather_cells} ERA5 cells · ${v.spatial_cv.cells_spanning_multiple_folds} span multiple folds.</p>
-            ${table(['Fold', 'Locations', 'Positives', 'Rate', 'Cells', 'RF AUC', 'XGB AUC'], v.spatial_cv.folds.map((f, i) => [`Fold ${f.fold}`, f.locations.toLocaleString(), f.positives, pct(f.positive_rate, 1), f.weather_cells, f3(v.per_fold_auc.per_model.rf[i]), f3(v.per_fold_auc.per_model.xgb[i])]))}
-          </div>
-          <div class="card"><h3>2021–2023 vs 2024–2025 temporal split</h3><p class="small muted">${esc(v.temporal.limitation)}</p>
-            ${table(['Check', 'Value'], [['Period A (2021–2023) threshold', v.temporal.threshold_p75_a + ' detections'], ['Period B (2024–2025) threshold', v.temporal.threshold_p75_b + ' detections'], ['Spearman correlation (A vs B)', f3(v.temporal.spearman_counts_a_vs_b)], ['Jaccard overlap', f3(v.temporal.jaccard_positive_sets)], ['XGBoost OOF AUC (A / B)', `${f3(v.temporal.oof_auc_vs_label_a.xgb)} / ${f3(v.temporal.oof_auc_vs_label_b.xgb)}`], ['Random Forest OOF AUC (A / B)', `${f3(v.temporal.oof_auc_vs_label_a.rf)} / ${f3(v.temporal.oof_auc_vs_label_b.rf)}`]])}
-          </div>
-        </div>`,
-          'Old formula': () => `
-        <div class="cols2">
-          <div class="card"><h3>Why the old heuristic failed (ROC-AUC ${f3(m.baseline_formula.auc)})</h3><p class="small muted">Weights: <code>${esc(v.baseline_diagnosis.weights)}</code></p><p class="small">${esc(v.baseline_diagnosis.interpretation)}</p>${rate(bv.formula)}</div>
-          <div class="card"><h3>Elevation confound breakdown</h3>${table(['Elevation (m)', 'Points', 'High-fire rate', 'Mean fires', 'Mean LST', 'Mean Air Temp'], v.baseline_diagnosis.by_elevation.map(e => [e.elev_bin, e.n.toLocaleString(), pct(e.high_fire_rate, 1), e.mean_fires.toFixed(1), e.lst.toFixed(1) + '°C', e.w_temp.toFixed(1) + '°C']))}</div>
-        </div>`
-        };
-        el.innerHTML = `
-      <h1>Model Performance &amp; Scientific Evidence</h1>
-      <p class="lead">Transparent validation across ${m.meta.n_locations.toLocaleString()} Uttarakhand locations. Selected model: <b>${esc(m.selected_model)}</b> (statistically tied with Random Forest within bootstrap CI).</p>
-      <div class="grid4">
-        <div class="fact"><small class="muted">Locations</small><b>${m.meta.n_locations.toLocaleString()}</b><span class="small muted">${m.meta.n_positive.toLocaleString()} high-fire (${pct(m.meta.positive_rate, 1)})</span></div>
-        <div class="fact"><small class="muted">XGBoost ROC-AUC</small><b>${f3(m.models.find(x => x.key === 'xgb').auc)}</b><span class="small muted">Out-of-fold GroupKFold</span></div>
-        <div class="fact"><small class="muted">Random Forest ROC-AUC</small><b>${f3(m.models.find(x => x.key === 'rf').auc)}</b><span class="small muted">Within CI of XGBoost</span></div>
-        <div class="fact" style="border-left-color:var(--ext)"><small class="muted">Old Formula AUC</small><b style="color:var(--ext)">${f3(m.baseline_formula.auc)}</b><span class="small muted">Worse than random (0.50)</span></div>
-      </div>
-      <div class="tabs">${Object.keys(T).map(k => `<button class="${k === tab ? 'on' : ''}" type="button">${k}</button>`).join('')}</div>
-      ${T[tab]()}`;
-        el.querySelector('.tabs').onclick = e => { if (e.target.tagName === 'BUTTON') { tab = e.target.textContent; renderTab() } };
-        const roc = $('roc-svg');
-        if (roc) roc.onmousemove = e => {
-          const r = roc.getBoundingClientRect();
-          const fpr = Math.max(0, Math.min(1, ((e.clientX - r.left) / r.width * 340 - 30) / 290)), tpr = Math.max(0, Math.min(1, (295 - (e.clientY - r.top) / r.height * 330) / 280));
-          $('roc-readout').innerHTML = `Cursor: <b>FPR ${fpr.toFixed(2)}</b> · <b>TPR ${tpr.toFixed(2)}</b>`;
-        };
-      };
-      renderTab();
-    };
-
-    R.about = async el => {
-      const [v, s] = await Promise.all([get('/validation'), get('/summary')]), t = v.temporal;
-      el.innerHTML = `
-  <h1>Honest About Scope, Claims &amp; Data</h1>
-  <p class="lead">WildGuard AI is a transparent spatial susceptibility geo-portal covering ${s.total_points.toLocaleString()} grid cells in Uttarakhand (${s.bounds.south.toFixed(2)}°–${s.bounds.north.toFixed(2)}° N, ${s.bounds.west.toFixed(2)}°–${s.bounds.east.toFixed(2)}° E).</p>
-
-  <div class="grid4" style="margin:20px 0">
-    <div class="fact"><small class="muted">Grid points</small><b>${s.total_points.toLocaleString()}</b><span class="small muted">~1 km spatial grid</span></div>
-    <div class="fact"><small class="muted">Fire detections</small><b>${t.n_clean_detections.toLocaleString()}</b><span class="small muted">${t.date_min.slice(0, 4)}–${t.date_max.slice(0, 4)} NASA FIRMS</span></div>
-    <div class="fact"><small class="muted">Weather cells</small><b>${v.spatial_cv.n_weather_cells}</b><span class="small muted">ERA5 spatial folds</span></div>
-    <div class="fact"><small class="muted">High-fire cutoff</small><b>22+</b><span class="small muted">75th percentile in 1 km</span></div>
-  </div>
-
-  <div class="cols2">
-    <div class="card"><h3 style="color:var(--forest-700)">Supported by Evidence</h3>${list(v.claims.supported, '✓')}</div>
-    <div class="card"><h3 style="color:var(--ext)">Not Supported</h3>${list(v.claims.not_supported, '✕')}</div>
-  </div>
-
-  <h2>Known Limitations (${v.limitations.length})</h2>
-  <div class="card soft">${list(v.limitations, '–')}</div>
-
-  <h2>Frequently Asked Questions</h2>
-  <details class="faq" open><summary>Can WildGuard AI predict tomorrow’s forest fire?</summary><p>No. It ranks spatial susceptibility from a 2021–2025 composite. Use live weather feeds and active fire detections alongside this ranking before dispatching crews.</p></details>
-  <details class="faq"><summary>Why are scores not calibrated daily probabilities?</summary><p>Models are trained with class weighting on a binary historical label (22+ detections within 1 km). A score of 85 means conditions strongly resemble historical high-fire clusters, not an 85% chance of burning today.</p></details>
-  <details class="faq"><summary>Do SHAP values prove what causes fires?</summary><p>No. SHAP explains how the XGBoost model uses each input feature. Higher NDMI/NDVI can correlate with dense mid-elevation forests that historically experienced more detections.</p></details>
-  <details class="faq"><summary>Can this model be applied outside Uttarakhand without retraining?</summary><p>Not reliably. Different forest types, ignition patterns, elevation ranges, and weather regimes require local data collection and fresh spatial cross-validation.</p></details>
-  <details class="faq"><summary>Where do the live weather and satellite images come from?</summary><p>Live weather telemetry comes from Open-Meteo; real-time satellite imagery uses Esri World Imagery and NASA EOSDIS GIBS (VIIRS True Color &amp; Thermal Anomalies); landscape photos come from Wikimedia Commons.</p></details>
-
-  <div class="wave cols">
-    <div><b style="font-size:17px">Data &amp; Earth-Observation Credits</b><p class="small muted">NASA FIRMS (MODIS + VIIRS) · NASA GIBS · ESA WorldCover · Copernicus ERA5 · USGS SRTM · Open-Meteo · Wikimedia Commons</p></div>
-    <div><b style="font-size:17px">API &amp; Documentation</b><p class="small muted">Every dashboard metric is served live from FastAPI. Explore endpoints interactively at <a href="/docs" style="color:#86efac"><b>/docs</b></a>.</p></div>
-    <div><b style="font-size:17px">Next Research Steps</b><p class="small muted">True out-of-time validation on a post-composite fire season · Probability calibration · Finer-resolution weather downscaling.</p></div>
-  </div>`;
-    };
-
-    /* ---------------- Navigation & Orchestration ---------------- */
-    async function syncHero(v) {
-      const media = $('hero-media'), main = $('main');
-      if (v === 'map') { media.hidden = true; main.className = 'fullmap'; return }
-      media.hidden = false; main.className = 'container';
-      heroCoords = { lat: 30.1, lon: 79.2, label: 'Uttarakhand' };
-      updateWxPill(30.1, 79.2, 'Uttarakhand');
-      if (v === 'how') setHeroMode('sat');
-      else { setHeroMode('photo'); heroPhotos = await fetchPagePhotos(v); heroIdx = 0; showHeroPhoto(0) }
-    }
-
-    async function route() {
-      const [name, id] = (location.hash.slice(1) || 'home').split('/'), v = PAGES[name] ? name : 'home';
-      $('nav').innerHTML = Object.entries(PAGES).map(([k, t]) => `<a href="#${k}" class="${k === v ? 'on' : ''}">${ICONS[k]}${t}</a>`).join('');
-      for (const k in PAGES) $('v-' + k).hidden = k !== v;
-      syncHero(v).catch(() => { });
-      try {
-        if (v === 'map') {
-          await initMap(); map.invalidateSize();
-          if (id) { await select(id); map.setView(ring.getLatLng(), 12) }
-        } else if (v === 'how') await R.how($('v-how'), id || null);
-        else await R[v]($('v-' + v));
-      } catch (e) {
-        const msg = `<div class="card"><p role="alert">Could not load this page (${esc(e.message)}). Check that the backend is running.</p></div>`;
-        $(v === 'map' ? 'detail' : 'v-' + v).innerHTML = msg;
-      }
-    }
-    addEventListener('hashchange', route); route();
-  </script>
+<header class="top">
+  <div class="brand"><b>WildGuard AI</b><span>Fire risk for today and the next 7 days</span></div>
+  <nav id="nav" aria-label="Dashboard sections">
+    <button data-v="map">Risk Map</button><button data-v="alerts">Alerts</button>
+    <button data-v="evidence">Model Evidence</button><button data-v="xai">Explainable AI</button><button data-v="about">About</button>
+  </nav>
+</header>
+<div id="banner" role="status">Loading...</div>
+<main>
+<section id="v-map" class="view mapview" aria-label="Risk map">
+  <aside>
+    <section><h3>Forecast window</h3>
+      <div class="seg" id="seg" role="group" aria-label="Forecast window">
+        <button data-h="1d" aria-pressed="false">Today</button><button data-h="7d" aria-pressed="true">Next 7 days</button></div>
+      <p class="note" id="win" style="margin-top:6px"></p></section>
+    <section><h3>Risk bands <span style="font-weight:400;color:var(--muted)">(tap to show or hide)</span></h3>
+      <div class="chips" id="chips"></div>
+      <p class="note" id="tot" style="margin-top:8px"></p>
+      <p class="note" style="margin-top:6px">Chance = probability of at least one satellite fire detection within 1 km during the window. Bands rank locations by that chance relative to the fire season.</p></section>
+    <section id="detail" aria-live="polite"><h3>Selected location</h3>
+      <p class="empty">Click a point on the map or an alert to see today's and the 7-day chance, the main factors and a suggested action.</p></section>
+    <section id="alerts-wrap"><h3>Top alerts <span id="alert-total" style="font-weight:400;color:var(--muted)"></span></h3>
+      <div id="alerts"></div><p class="note" id="note" style="margin-top:8px"></p></section>
+  </aside>
+  <div class="mapwrap"><div id="status" role="status">Loading map...</div><div id="map"></div></div>
+</section>
+<section id="v-alerts" class="view" hidden aria-label="Alerts"></section>
+<section id="v-evidence" class="view" hidden aria-label="Model evidence"></section>
+<section id="v-xai" class="view" hidden aria-label="Explainable AI"></section>
+<section id="v-about" class="view" hidden aria-label="About"></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// Same origin by default. To point elsewhere: dashboard.html?api=http://localhost:8000
+const API=(new URLSearchParams(location.search).get('api')||'').replace(/\/$/,'');
+const BANDS=['Low','Moderate','High','Extreme'];
+const COLORS={Low:'#5f9a74',Moderate:'#d8b43c',High:'#e0782c',Extreme:'#b3261e'};
+const HL={'1d':'Today','7d':'Next 7 days'};
+const state={h:'7d',visible:new Set(BANDS),pts:{},byId:{},summ:{},markers:new Map(),selected:null,detail:null,info:null,fitted:false};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(x,d=3)=>x==null?'-':Number(x).toFixed(d);
+const P=(x,d=1)=>x==null?'-':(Number(x)*100).toFixed(d)+'%';
+const pct=p=>p==null?'-':(p<0.1?(p*100).toFixed(1):Math.round(p*100))+'%';      // chance shown as a percentage
+const sg=x=>(x>=0?'+':'')+Number(x).toFixed(3);
+const day=s=>{const d=new Date(s+'T00:00:00');return isNaN(d)?s:d.toLocaleDateString(undefined,{day:'numeric',month:'short'})};
+const win=h=>{const i=state.info?.horizons?.[h];if(!i)return HL[h];return i.window_start===i.window_end?day(i.window_start):day(i.window_start)+' to '+day(i.window_end)};
+async function get(path){const r=await fetch(API+path);if(!r.ok){let m='';try{const j=await r.json();m=j.detail?.reason||j.detail?.error||j.detail||''}catch(e){}throw new Error(path+' returned '+r.status+(m?': '+m:''))}return r.json()}
+const cache={};const cget=p=>cache[p]||(cache[p]=get(p).catch(e=>{delete cache[p];throw e}));
+function setStatus(msg,err){const s=$('status');s.textContent=msg||'';s.className=msg?(err?'err':''):'hidden'}
+
+/* ---------------- Banner: what the numbers are, how fresh, sample warning ---------------- */
+function renderBanner(){
+  const i=state.info,b=$('banner');
+  if(i.is_sample){b.className='sample';b.textContent='SAMPLE DATA: every number on this dashboard is invented. Do not use it for any decision.';return}
+  if(i.stale){b.className='warn';b.innerHTML=`<b>Data is ${i.age_days} days old</b> (as of ${esc(day(i.as_of))}). Run refresh.py to update. Do not treat this as today's risk.`;return}
+  b.className='';b.innerHTML=`<b>Data through ${esc(day(i.as_of))}.</b> Today = ${esc(win('1d'))} &middot; Next 7 days = ${esc(win('7d'))}. Fire detections through ${esc(day(i.fires_through))}.`;
+}
+
+/* ---------------- Risk map ---------------- */
+const map=L.map('map',{preferCanvas:true}).setView([30.0,79.2],8);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+const canvas=L.canvas({padding:.5}),layer=L.layerGroup().addTo(map);
+const legend=L.control({position:'bottomright'});
+legend.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.innerHTML=BANDS.map(b=>`<div><i style="background:${COLORS[b]}"></i>${b}</div>`).join('');return d};
+legend.addTo(map);
+const styleFor=(p,sel)=>({renderer:canvas,radius:sel?9:(p.band==='Extreme'?5:4),color:sel?'#fff':COLORS[p.band],weight:sel?2:.5,fillColor:COLORS[p.band],fillOpacity:.8});
+function drawPoints(){
+  layer.clearLayers();state.markers.clear();
+  const pts=state.pts[state.h]||[];
+  for(const b of BANDS){if(!state.visible.has(b))continue;
+    for(const p of pts){if(p.band!==b)continue;
+      const m=L.circleMarker([p.lat,p.lon],styleFor(p,p.id===state.selected));
+      m.on('click',()=>select(p.id));m.bindTooltip(`${p.band} · ${pct(p.prob)} chance`);m.addTo(layer);state.markers.set(p.id,m)}}
+}
+function drawChips(){
+  const c=state.summ[state.h].band_counts;
+  $('chips').innerHTML=BANDS.map(b=>`<button class="chip" data-band="${b}" aria-pressed="${state.visible.has(b)}"><span class="sw" style="background:${COLORS[b]};color:${COLORS[b]}"></span>${b}<span class="n">${c[b].toLocaleString()}</span></button>`).join('');
+  document.querySelectorAll('.chip').forEach(el=>el.addEventListener('click',()=>{const b=el.dataset.band;state.visible.has(b)?state.visible.delete(b):state.visible.add(b);drawChips();drawPoints()}));
+}
+function highlight(){for(const[pid,m]of state.markers){const p=state.byId[state.h][pid];if(p)m.setStyle(styleFor(p,pid===state.selected))}}
+function renderDetail(){
+  const d=state.detail;if(!d)return;
+  const cur=d.horizons[state.h]||Object.values(d.horizons)[0];
+  const cards=['1d','7d'].filter(h=>d.horizons[h]).map(h=>{const z=d.horizons[h];
+    return `<div class="hz ${h===state.h?'on':''}" tabindex="0" role="button" data-hz="${h}" aria-label="Show ${esc(z.label)} on the map"><div class="k">${esc(z.label)}</div><div class="v">${pct(z.prob)}</div><span class="badge" style="background:${COLORS[z.band]}">${esc(z.band)}</span></div>`}).join('');
+  $('detail').innerHTML=`<h3>Location ${d.id}</h3>
+    <p class="note">${d.lat.toFixed(4)}, ${d.lon.toFixed(4)} &middot; data through ${esc(day(d.as_of))}</p>
+    <div class="two">${cards}</div>
+    <p class="note">Chance of a satellite fire detection within 1 km. ${esc(HL[state.h])}: ${esc(win(state.h))}.</p>
+    <ul class="reasons">${cur.reasons.map(r=>`<li><span class="${r.effect==='raises'?'up':'down'}">${r.effect==='raises'?'Pushes risk up':'Pushes risk down'}</span>: ${esc(r.label)} is ${esc(r.value)}</li>`).join('')}</ul>
+    <p class="note">Model attributions (SHAP) for ${esc(HL[state.h])}, not causes.</p>
+    <div class="action"><strong>Suggested action.</strong> ${esc(cur.action)}</div>`;
+}
+async function select(id){
+  state.selected=id;
+  try{state.detail=await get('/risk/'+id);renderDetail();map.panTo([state.detail.lat,state.detail.lon])}
+  catch(e){$('detail').innerHTML=`<h3>Selected location</h3><p class="empty">Could not load this location. ${esc(e.message)}</p>`}
+  highlight();
+}
+async function loadAlerts(){
+  const h=state.h,a=await get('/alerts?horizon='+h+'&limit=30');
+  $('alert-total').textContent=a.total?`(top ${a.returned} of ${a.total.toLocaleString()} High or Extreme)`:'';
+  $('alerts').innerHTML=a.total?a.alerts.map(x=>`<div class="alert" tabindex="0" role="button" data-id="${x.id}"><span class="dot" style="background:${COLORS[x.band]}"></span><span class="p">${pct(x.prob)}</span><span class="t">#${x.id}: ${x.top_reason?esc(x.top_reason.label)+' pushes risk '+(x.top_reason.effect==='raises'?'up':'down'):x.band}</span></div>`).join('')
+    :'<p class="empty">No High or Extreme locations in this window.</p>';
+  document.querySelectorAll('.alert').forEach(el=>{const go=()=>select(Number(el.dataset.id));
+    el.addEventListener('click',go);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
+}
+async function setHorizon(h){
+  if(!state.info.horizons[h])return;
+  state.h=h;
+  document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.h===h)));
+  if(!state.pts[h]){
+    const[s,rm]=await Promise.all([get('/summary?horizon='+h),get('/risk-map?horizon='+h)]);
+    state.summ[h]=s;state.pts[h]=rm.points;state.byId[h]=Object.fromEntries(rm.points.map(p=>[p.id,p]));
+  }
+  const s=state.summ[h],he=s.band_counts.High+s.band_counts.Extreme;
+  $('win').textContent=`${HL[h]}: ${win(h)}`;
+  $('note').textContent=s.note;
+  $('tot').textContent=`${s.total_points.toLocaleString()} locations; ${he.toLocaleString()} High or Extreme.`;
+  if(!state.fitted){const b=s.bounds;map.fitBounds([[b.south,b.west],[b.north,b.east]],{padding:[20,20]});state.fitted=true}
+  drawChips();drawPoints();renderDetail();
+  try{await loadAlerts()}catch(e){$('alerts').innerHTML=`<p class="empty">Could not load alerts. ${esc(e.message)}</p>`}
+}
+async function initMap(){
+  try{
+    state.info=await get('/forecast-info');renderBanner();
+    document.querySelectorAll('#seg button').forEach(b=>{if(!state.info.horizons[b.dataset.h])b.disabled=true;
+      b.addEventListener('click',()=>setHorizon(b.dataset.h))});
+    await setHorizon(state.info.horizons['7d']?'7d':Object.keys(state.info.horizons)[0]);setStatus('');
+  }catch(e){
+    $('banner').className='err';$('banner').textContent='Could not load fire-risk data. '+e.message;
+    setStatus('Could not reach the backend, or risk_latest.json is missing. Start it with "python -m uvicorn app:app --port 8000", then open http://localhost:8000. ('+e.message+')',true)}
+}
+
+/* ---------------- Chart and table helpers (inline SVG, no libraries) ---------------- */
+function bandSvg(series,base){
+  const W=520,H=300,x0=48,y0=255,h=215,gw=(W-x0-8)/4;
+  const mx=Math.max(.05,Math.ceil(Math.max(...series.flatMap(s=>s.v.filter(v=>v!=null)),base)*20)/20),Y=v=>y0-v/mx*h;
+  let s=`<svg class="svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of weeks and locations with a fire detection, by risk band">`;
+  for(let i=0;i<=4;i++){const v=mx*i/4;s+=`<line x1="${x0}" x2="${W-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="#33403a"/><text x="${x0-6}" y="${Y(v)+4}" text-anchor="end">${P(v,0)}</text>`}
+  const bw=Math.min(30,(gw-16)/series.length);
+  BANDS.forEach((b,gi)=>{const gx=x0+gi*gw+(gw-series.length*bw)/2;
+    series.forEach((se,si)=>{const v=se.v[gi];if(v==null)return;const x=gx+si*bw;
+      s+=`<rect x="${x}" y="${Y(v)}" width="${bw-3}" height="${y0-Y(v)}" fill="${se.c}"/><text x="${x+(bw-3)/2}" y="${Y(v)-4}" text-anchor="middle" style="font-size:10px">${P(v,0)}</text>`});
+    s+=`<text x="${x0+gi*gw+gw/2}" y="${y0+16}" text-anchor="middle" style="fill:${COLORS[b]};font-weight:600">${b}</text>`});
+  s+=`<line x1="${x0}" x2="${W-8}" y1="${Y(base)}" y2="${Y(base)}" stroke="#e8ede9" stroke-dasharray="5 4"/><text x="${W-10}" y="${Y(base)-4}" text-anchor="end" style="fill:#e8ede9">overall rate ${P(base)}</text>
+  <text x="${W/2}" y="${H-8}" text-anchor="middle">Risk band</text><text transform="translate(11 140) rotate(-90)" text-anchor="middle">Share that had a detection</text></svg>`;
+  return s+`<div class="lg">${series.map(se=>`<span><i style="background:${se.c}"></i>${esc(se.n)}</span>`).join('')}</div>`;
+}
+const bandVals=a=>BANDS.map(b=>a.find(x=>x.band===b)?.fire_rate);
+const kpi=(k,v,s)=>`<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s||''}</div></div>`;
+const list=a=>`<ul class="l">${(a||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+const DEPLOYED='XGB + recent fire';
+function evTable(rows){
+  return `<div class="scroll"><table><thead><tr><th>Method</th><th>ROC-AUC</th><th>PR-AUC</th><th>AUC in season</th><th>Top-5% capture</th><th>Top-5% in season</th></tr></thead><tbody>${rows.map(r=>`<tr class="${r.model===DEPLOYED?'sel':''}"><td>${esc(r.model)}${r.model===DEPLOYED?'<span class="tag ok">deployed</span>':''}</td><td>${f(r.auc)}</td><td>${f(r.pr_auc)}</td><td>${f(r.auc_in_season)}</td><td>${P(r.top5pct_capture,0)}</td><td>${P(r.top5pct_capture_in_season,0)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function verdict(rows){
+  const d=rows.find(r=>r.model===DEPLOYED),b=rows.filter(r=>/pattern|persistence/.test(r.model));
+  if(!d||!b.length||d.auc==null)return '';
+  const best=b.reduce((a,c)=>(c.auc??0)>(a.auc??0)?c:a),gap=d.auc-best.auc;
+  return gap>0.01?`<div class="callout ok">Beats the best simple baseline (${esc(best.model)}) by ${sg(gap)} ROC-AUC.</div>`
+    :`<div class="callout bad">Does <b>not</b> clearly beat the best simple baseline (${esc(best.model)}): difference ${sg(gap)} ROC-AUC. Treat this model's added value as unproven.</div>`;
+}
+
+/* ---------------- Section renderers ---------------- */
+const SEC={},B={};
+SEC.evidence=async()=>{
+  const ev=await cget('/evaluation'),m=ev.meta;
+  const block=h=>{const H=ev.horizons[h],t=H.test_2025,l=H.live_2026,ci=H.bootstrap_auc_gain_ci95;
+    return `<div class="card"><h3>${HL[h]} <span class="tag ok">tested on unseen time</span></h3><p class="note">${esc(m.tasks[h])}.</p>
+    <h3 style="margin-top:12px">Test year 2025 (${t.weeks_scored} weeks, ${t.n_rows.toLocaleString()} location-weeks)</h3>${evTable(t.table)}${verdict(t.table)}
+    <p class="note">Base rate: ${P(t.base_rate,2)} of location-weeks had a detection (${P(t.base_rate_in_season,1)} in season). Calibration: model averaged ${P(t.calibration.mean_predicted,2)} vs actual ${P(t.calibration.actual,2)}.</p>
+    ${ci?`<p class="note">7-day ROC-AUC gain, 95% interval over weeks: vs old pattern ${sg(ci.vs_old_pattern[0])} to ${sg(ci.vs_old_pattern[1])}; vs recent-fire persistence ${sg(ci.vs_recent_fire[0])} to ${sg(ci.vs_recent_fire[1])}. An interval that includes 0 means no proven gain.</p>`:''}
+    ${l?`<h3 style="margin-top:14px">Second check: 2026 (${l.weeks_scored} weeks, live-pipeline data)</h3>${evTable(l.table)}${verdict(l.table)}`:''}
+    <h3 style="margin-top:14px">Detection rate by risk band</h3>${bandSvg([{n:'2025 test',c:'#7ab4f0',v:bandVals(t.bands)}].concat(l?[{n:'2026 check',c:'#d8b43c',v:bandVals(l.bands)}]:[]),t.base_rate)}
+    <p class="note">A useful model shows rates rising from Low to Extreme.</p></div>`};
+  return `<h2>Model evidence</h2><p class="note">Read live from evaluation_recent.json. ${esc(m.split)}. Data through ${esc(m.data_through)}.</p>
+  ${m.is_sample?'<div class="callout bad"><b>SAMPLE DATA.</b> These results are invented.</div>':''}
+  <div class="callout"><b>How to read the tables.</b> ROC-AUC and PR-AUC score how well the ranking separates locations that had a detection from those that did not (ROC-AUC 0.5 = guessing). <b>Top-5% capture</b> is the share of locations with a detection that fell inside the 5% highest-scored locations that week; <b>5% would be chance</b>. Baselines: "old pattern" ranks by past history only; "recent-fire persistence" ranks by fires in the last days. The model is only worth using if it beats both.</div>
+  <div class="grid2">${['7d','1d'].filter(h=>ev.horizons[h]).map(block).join('')}</div>
+  <div class="card"><h3>Limitations</h3>${list(ev.limitations)}</div>`;
+};
+SEC.xai=async()=>{
+  const hs=Object.keys(state.info.horizons),h=B.xaiH&&hs.includes(B.xaiH)?B.xaiH:(hs.includes('7d')?'7d':hs[0]);
+  const s=await cget('/shap-global?horizon='+h),mx=Math.max(...s.features.map(x=>x.mean_abs_shap));
+  return `<h2>Explainable AI</h2><p class="note">What the ${esc(HL[h])} model leans on most: ${esc(s.units)}.</p>
+  <div class="ctl"><label>Window <select id="x-h">${hs.map(k=>`<option value="${k}" ${k===h?'selected':''}>${HL[k]}</option>`).join('')}</select></label></div>
+  <div class="card"><h3>Mean |SHAP| by input</h3>${s.features.map(r=>`<div class="bar"><span>${r.rank}. ${esc(r.label)}</span><div class="trk" role="img" aria-label="${esc(r.label)} ${f(r.mean_abs_shap)}"><i style="width:${(r.mean_abs_shap/mx*100).toFixed(1)}%"></i></div><b>${f(r.mean_abs_shap)}</b><em>${P(r.share_of_total,0)}</em></div>`).join('')}
+  <p class="note" style="margin-top:8px">Columns: input, relative size, mean |SHAP|, share of the total.</p></div>
+  <div class="grid2"><div class="card"><h3>How to read this</h3><ul class="l"><li>SHAP shows how much each input moved the model's score, on average.</li>
+  <li>On the Risk Map, each location lists its top three inputs and whether they pushed the risk up or down.</li><li>This explains the model, not the forest.</li></ul></div>
+  <div class="card"><h3>Caveats</h3>${list(s.caveats)}</div></div>`;
+};
+B.xai=()=>{const el=$('x-h');if(el)el.onchange=()=>{B.xaiH=el.value;run('xai')}};
+SEC.alerts=async()=>{
+  const s=await cget('/summary?horizon='+state.h),hs=Object.keys(state.info.horizons);
+  return `<h2>Alerts</h2><p class="note">Highest-chance High and Extreme locations. These rank where a satellite fire detection is most likely, they are not confirmed fires.</p>
+  <div class="grid2" style="margin-top:12px">${['Extreme','High'].map(b=>`<div class="card" style="border-left:4px solid ${COLORS[b]}"><h3>${b}: ${s.band_counts[b].toLocaleString()} locations (${esc(HL[state.h])})</h3><p style="margin:0">${esc(s.actions[b])}</p></div>`).join('')}</div>
+  <div class="card"><div class="ctl"><label>Window <select id="a-h">${hs.map(k=>`<option value="${k}" ${k===state.h?'selected':''}>${HL[k]} (${esc(win(k))})</option>`).join('')}</select></label>
+  <label>Band <select id="a-band"><option value="">High and Extreme</option><option>Extreme</option><option>High</option></select></label>
+  <label>Show <select id="a-lim"><option>25</option><option selected>50</option><option>100</option><option>250</option></select></label><span class="note" id="a-info"></span></div>
+  <div class="scroll"><table><thead><tr><th>#</th><th>Location</th><th>Band</th><th>Chance</th><th>Main factor</th><th>Coordinates</th><th>Suggested action</th><th></th></tr></thead><tbody id="a-rows"><tr><td class="l" colspan="8">Loading...</td></tr></tbody></table></div></div>`;
+};
+B.alerts=()=>{
+  const draw=async()=>{
+    try{const q=`/alerts?horizon=${$('a-h').value}&limit=${$('a-lim').value}${$('a-band').value?'&band='+$('a-band').value:''}`,a=await get(q);
+      $('a-info').textContent=`Showing ${a.returned} of ${a.total.toLocaleString()}`;
+      $('a-rows').innerHTML=a.alerts.length?a.alerts.map((x,i)=>`<tr><td>${i+1}</td><td>#${x.id}</td><td><span class="badge" style="background:${COLORS[x.band]}">${x.band}</span></td><td>${pct(x.prob)}</td>
+      <td class="l">${x.top_reason?esc(x.top_reason.label)+' ('+(x.top_reason.effect==='raises'?'up':'down')+')':'-'}</td><td>${x.lat.toFixed(3)}, ${x.lon.toFixed(3)}</td><td class="l">${esc(x.action)}</td><td><button class="btn" data-go="${x.id}">Show on map</button></td></tr>`).join('')
+        :'<tr><td class="l" colspan="8">No locations in this band for this window.</td></tr>'}
+    catch(e){$('a-rows').innerHTML=`<tr><td class="l" colspan="8" style="color:#f08a80">Could not load alerts: ${esc(e.message)}</td></tr>`}};
+  $('a-h').onchange=draw;$('a-band').onchange=draw;$('a-lim').onchange=draw;draw();
+};
+SEC.about=async()=>{
+  const i=state.info,s=await cget('/summary?horizon='+state.h);
+  let ev=null;try{ev=await cget('/evaluation')}catch(e){}
+  return `<h2>About WildGuard AI</h2>
+  <div class="card"><h3>What it is</h3><p>A decision-support tool for forest teams in Nainital, Almora and Pauri Garhwal (Uttarakhand). Every day it estimates, for each of about ${s.total_points.toLocaleString()} one-kilometre locations, the <b>chance of at least one satellite fire detection</b> today and over the next 7 days, explains the main factors, and suggests an action.</p>
+  <p class="callout"><b>What the numbers mean.</b> "Chance" is the model's estimate that NASA satellites will detect at least one fire within 1 km of the location during the window. It is not a forecast of burned area, not a guarantee, and it can include non-forest burning. Bands (Low to Extreme) rank locations against the model's typical fire-season scores.</p>
+  <p class="callout"><b>Windows.</b> The model reads the last complete day (${esc(day(i.as_of))}). <b>Today</b> is ${esc(win('1d'))}. <b>Next 7 days</b> is ${esc(win('7d'))}. It does not use weather forecasts, so the 7-day figure assumes the recent pattern continues.</p></div>
+  <div class="grid2"><div class="card"><h3>Data</h3><ul class="l"><li>Weather: ERA5 reanalysis (2021-2025 training) and Open-Meteo (recent days)</li><li>Fire detections: NASA FIRMS (MODIS, VIIRS S-NPP, VIIRS NOAA-20)</li><li>Terrain: SRTM elevation, slope, aspect. Land cover: ESA WorldCover</li><li>Updated by running refresh.py once a day; the dashboard picks up the new file automatically</li></ul></div>
+  <div class="card"><h3>Method</h3><ul class="l"><li>One row per location per date. Inputs: temperature, dryness, rain and wind over the last 7, 30 and 90 days, days since rain, fires nearby in the last days, time of year, terrain, land cover</li><li>Model: XGBoost, one per window</li><li>Tested on time it never saw: trained on 2021-2023, tuned on 2024, tested on 2025, re-checked on 2026</li><li>Explanations: SHAP</li><li>Backend: FastAPI. Frontend: Leaflet</li></ul></div></div>
+  <div class="card"><h3>Not supported</h3><ul class="l"><li>Predicting where a fire will start or how far it will spread</li><li>Using the percentages as exact probabilities for an individual decision</li><li>Treating the explanations as causes of fire</li><li>Vegetation dryness: no dated vegetation or moisture data is used yet</li></ul></div>
+  ${ev?`<div class="card"><h3>Known limitations</h3>${list(ev.limitations)}</div>`:''}`;
+};
+
+/* ---------------- Navigation ---------------- */
+const VIEWS=['map','alerts','evidence','xai','about'];
+async function run(v){
+  const el=$('v-'+v);el.innerHTML='<div class="pg"><p class="msg" role="status">Loading...</p></div>';
+  try{if(!state.info)state.info=await get('/forecast-info');el.innerHTML='<div class="pg">'+await SEC[v]()+'</div>';B[v]&&B[v]()}
+  catch(e){el.innerHTML=`<div class="pg"><div class="msg err" role="alert">Could not load this section (${esc(e.message)}). Check that the backend is running and the data files exist. <button class="btn" data-retry="${v}">Retry</button></div></div>`}
+}
+function show(v){
+  if(!VIEWS.includes(v))v='map';
+  VIEWS.forEach(n=>$('v-'+n).hidden=n!==v);
+  document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(v==='map')setTimeout(()=>map.invalidateSize(),50);
+  else run(v);                                   // re-render each time so the window choice and fresh data are always used
+}
+document.addEventListener('click',e=>{
+  const r=e.target.closest('[data-retry]');if(r)run(r.dataset.retry);
+  const g=e.target.closest('[data-go]');if(g){location.hash='#map';show('map');select(Number(g.dataset.go))}
+  const hz=e.target.closest('[data-hz]');if(hz)setHorizon(hz.dataset.hz);
+  const n=e.target.closest('#nav button');if(n)location.hash='#'+n.dataset.v;
+});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-hz]')){e.preventDefault();setHorizon(e.target.dataset.hz)}});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));initMap();
+</script>
 </body>
-
 </html>
